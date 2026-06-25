@@ -6,13 +6,6 @@
 A Snakemake workflow for quality control of synthetic oligonucleotide sequencing
 data produced by ONT nanopore sequencers.
 
-This version extends the original pipeline with **representation-uniformity** and
-**truncation** metrics adapted from the
-[NinjaSeq](https://github.com/genomika-lt/NinjaSeq) analysis, optional per-read
-quality metrics parsed directly from basecalled BAM tags, and an optional
-**Twist codec decoding** module. Every added metric is computed from the sorted
-BAM the pipeline already produces — there is no second alignment step.
-
 ## Contents
 
 - [Overview](#overview)
@@ -46,64 +39,9 @@ Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
 
 ## Workflow
 
-```mermaid
-flowchart TD
-    RUN[/"ONT run directory<br/>pod5_pass · fastq_pass · MinKNOW CSVs"/]
-
-    %% MinKNOW
-    RUN --> MK["MinKNOW parsing"]
-    MK --> MKO["throughput · pore activity<br/>sequencing · ratio"]
-
-    %% ingest
-    RUN --> BC{"basecalling?"}
-    BC -- "True" --> DORADO["dorado basecaller<br/>(sup@v5)"]
-    DORADO --> UBAM["unmapped BAM<br/>qs / st tags"]
-    UBAM --> RQC["read QC<br/>qscore · % ≥ Q9 · duration"]
-    UBAM --> SF["samtools fastq"]
-    BC -- "False" --> CAT["concatenate<br/>fastq_pass"]
-    SF --> FQ["reads.fastq.gz"]
-    CAT --> FQ
-
-    %% qc + alignment
-    FQ --> FASTQC["FastQC"]
-    FQ --> MM2["minimap2<br/>short-read mode"]
-    MM2 --> BAM[("sorted BAM<br/>shared input")]
-
-    %% from the BAM
-    BAM --> STATS["samtools stats<br/>MAPQ · INS · DEL · COV"]
-    BAM --> REFNM["per-reference counts<br/>NM mismatches"]
-    BAM --> UNI["uniformity<br/>Gini · Lorenz · CV<br/>dropout · multimapping"]
-    BAM --> TRUNC["truncation<br/>length fraction"]
-
-    %% optional decoding
-    FQ -. "optional" .-> CT["codec_trim<br/>cutadapt + seqkit"]
-    CT --> PAY["payload.txt"]
-    PAY -. "run_decode" .-> DEC["twist_decoder<br/>(Docker)"]
-
-    %% report
-    MKO --> MQC["MultiQC report"]
-    RQC --> MQC
-    FASTQC --> MQC
-    STATS --> MQC
-    REFNM --> MQC
-    UNI --> MQC
-    TRUNC --> MQC
-    CT --> MQC
-
-    classDef existing fill:#eef2f7,stroke:#9aa7b4,color:#1f2a37;
-    classDef core fill:#d8f3ec,stroke:#2bb89a,color:#0f3d34;
-    classDef optional fill:#fbe7cf,stroke:#e0a23b,color:#5a3d12;
-    classDef hub fill:#e9e3fb,stroke:#7c5cdb,color:#2e1f5e;
-
-    class RUN,MK,MKO,BC,DORADO,UBAM,SF,CAT,FQ,FASTQC,MM2,STATS,REFNM,MQC existing;
-    class RQC,UNI,TRUNC core;
-    class CT,PAY,DEC optional;
-    class BAM hub;
-```
-
-**Legend** — grey: original qualigo steps · teal: added uniformity / truncation
-(NinjaSeq) and per-read QC · amber: optional codec decoding · purple: the sorted
-BAM that every downstream metric shares.
+<p align="center">
+  <img src="misc/qualigo_workflow.svg" alt="qualigo workflow schematic" width="760">
+</p>
 
 Rule modules live in `workflow/rules/`: `common.smk`, `minknown.smk`,
 `fastqs.smk`, `readqc.smk`, `align.smk`, `uniformity.smk`, `decoding.smk`,
@@ -157,24 +95,85 @@ Key options (see the file for the full annotated list):
 
 ## Usage
 
+### 1. Prepare inputs
+
+- Fill in `config/experiments.tsv` (one row per sample: `experiment_id`,
+  `sample_id`, `run_dir`).
+- Place the oligo-pool reference FASTA (e.g. at `resources/ref.fa`).
+- Review `config/config.yaml` — the nested `read_qc`, `uniformity`,
+  `truncation` and `decoding` blocks are configured there.
+
+### 2. Run the workflow
+
+A typical invocation, with the common settings passed explicitly on the command
+line (these override the matching keys in `config/config.yaml`):
+
 ```bash
-# 1. edit config/config.yaml and config/experiments.tsv, place the reference FASTA
-
-# 2. dry run to check the DAG
-snakemake -n
-
-# 3. core run (uniformity + truncation are always included)
-snakemake --use-conda --cores 8
+snakemake \
+  --cores 8 \
+  --snakefile qualigo/workflow/Snakefile \
+  --directory qualigo \
+  --use-conda \
+  --config \
+    experiments=config/experiments.tsv \
+    reference=resources/ref.fa \
+    out_dir=results \
+    basecalling=False
 ```
 
-Enable optional behaviour via the config:
+`--directory` sets the working directory, so the relative paths above resolve
+inside `qualigo/` (absolute paths work too). The uniformity and truncation
+metrics are always produced.
 
-- **Per-read qscore QC** — set `basecalling: True` (requires dorado on `$PATH`).
-  The read-QC panel is skipped on the FASTQ path because `qs`/`st` tags are not
-  available; FastQC and MinKNOW cover those cases.
-- **Decoding (trim only)** — set `decoding.enabled: True`.
-- **Decoding (full)** — also set `decoding.run_decode: True` after importing the
-  decoder image (see below).
+#### With basecalling (per-read qscore QC)
+
+Basecall POD5 with dorado and enable the qs/st read-QC panel. `dorado` must be on
+`$PATH` (GPU recommended); the run directories must contain `pod5_pass/`.
+
+```bash
+snakemake \
+  --cores 16 \
+  --snakefile qualigo/workflow/Snakefile \
+  --directory qualigo \
+  --use-conda \
+  --config \
+    experiments=config/experiments.tsv \
+    reference=resources/ref.fa \
+    basecalling=True
+```
+
+#### With the optional decoding module
+
+Enable the codec module (trimming + payload extraction). To also run the
+proprietary decoder, set `run_decode: True` after importing the image
+(`cat twist_bioscience_codec_v2_external.tar | docker import - twist_decoder`).
+Because these are nested parameters, set them in `config/config.yaml`:
+
+```yaml
+decoding:
+  enabled: True          # trim + extract payload
+  run_decode: False      # set True to run twist_decoder (needs Docker + image)
+  samples: []            # restrict to specific sample_id, or [] for all
+```
+
+then run as in step 2. Alternatively pass a separate config file with
+`--configfile my_config.yaml` instead of `--config ...`.
+
+### 3. Useful flags
+
+```bash
+# dry run — print the plan without executing
+snakemake -n --snakefile qualigo/workflow/Snakefile --directory qualigo
+
+# visualise the DAG
+snakemake --dag --snakefile qualigo/workflow/Snakefile --directory qualigo | dot -Tsvg > dag.svg
+
+# resume after an interruption
+snakemake --cores 8 --use-conda --rerun-incomplete --snakefile qualigo/workflow/Snakefile --directory qualigo
+
+# use mamba to solve conda envs faster
+snakemake --cores 8 --use-conda --conda-frontend mamba --snakefile qualigo/workflow/Snakefile --directory qualigo
+```
 
 Open `results/qc/multiqc.html` for the aggregated report.
 
@@ -247,15 +246,3 @@ The rule then runs `twist_import → twist_cluster → twist_cluster_merge →
 twist_decode` inside the container and copies the decoded dataset out. The
 decode step is proprietary and is intentionally off by default; the trimming and
 payload extraction are fully reproducible without it.
-
-## Credits and citation
-
-- Original workflow: [jsimonas/oligo-bench](https://github.com/jsimonas/oligo-bench)
-  (please cite the original repository and its DOI if you use this pipeline).
-- Uniformity and truncation metrics adapted from
-  [genomika-lt/NinjaSeq](https://github.com/genomika-lt/NinjaSeq).
-- Decoding module adapted from the `codec_analysis` workflow (Twist codec
-  decoding of ONT-sequenced oligo pools).
-
-See `INTEGRATION.md` for a detailed description of how these components were
-merged and which files changed.

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 580" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M2 1 L8 5 L2 9" fill="none" stroke="#8a97a6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M2 1 L8 5 L2 9" fill="none" stroke="#cc9a46" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2.2" flood-color="#1f2a37" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- backdrop (keeps it readable in GitHub dark mode) -->
+  <rect x="0" y="0" width="780" height="580" rx="18" fill="#ffffff"/>
+
+  <!-- ===== edges (drawn first, under boxes) ===== -->
+  <g fill="none" stroke="#8a97a6" stroke-width="1.6">
+    <path d="M390 82 L390 118" marker-end="url(#arr)"/>
+    <path d="M390 184 L390 228" marker-end="url(#arr)"/>
+    <!-- BAM fan -->
+    <path d="M390 294 L390 338" marker-end="url(#arr)"/>
+    <path d="M330 294 C250 318 200 318 150 338" marker-end="url(#arr)"/>
+    <!-- consumers -> MultiQC -->
+    <path d="M145 424 C220 452 270 452 330 468" marker-end="url(#arr)"/>
+    <path d="M390 424 L390 468" marker-end="url(#arr)"/>
+    <path d="M635 424 C560 452 510 452 450 468" marker-end="url(#arr)"/>
+  </g>
+  <!-- optional decoding branch (dotted, amber) -->
+  <path d="M540 152 L665 152 L665 336" fill="none" stroke="#cc9a46" stroke-width="1.6"
+        stroke-dasharray="5 4" marker-end="url(#arrO)"/>
+  <text x="601" y="145" text-anchor="middle" font-size="10.5" fill="#a9772f" font-style="italic">optional</text>
+
+  <!-- ===== boxes ===== -->
+  <!-- RUN (existing) -->
+  <g filter="url(#sh)">
+    <rect x="270" y="30" width="240" height="52" rx="11" fill="#eef2f7" stroke="#9aa7b4" stroke-width="1.2"/>
+  </g>
+  <text x="390" y="50" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2a37">ONT run directory</text>
+  <text x="390" y="68" text-anchor="middle" font-size="11" fill="#5b6776">pod5 · fastq_pass · MinKNOW files</text>
+
+  <!-- INGEST (existing) -->
+  <g filter="url(#sh)">
+    <rect x="240" y="118" width="300" height="66" rx="11" fill="#eef2f7" stroke="#9aa7b4" stroke-width="1.2"/>
+  </g>
+  <text x="390" y="139" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2a37">Ingest + read QC</text>
+  <text x="390" y="158" text-anchor="middle" font-size="11" fill="#5b6776">dorado → uBAM (qs/st)  ·  concat FASTQ</text>
+  <text x="390" y="173" text-anchor="middle" font-size="11" fill="#5b6776">FastQC  ·  MinKNOW parsing</text>
+
+  <!-- BAM hub (purple) -->
+  <g filter="url(#sh)">
+    <rect x="240" y="228" width="300" height="66" rx="11" fill="#e9e3fb" stroke="#7c5cdb" stroke-width="1.4"/>
+  </g>
+  <text x="390" y="255" text-anchor="middle" font-size="14" font-weight="600" fill="#2e1f5e">Alignment — minimap2 (sr)</text>
+  <text x="390" y="274" text-anchor="middle" font-size="11" fill="#5a4a9a">sorted BAM · shared input</text>
+
+  <!-- LEFT: alignment stats (existing) -->
+  <g filter="url(#sh)">
+    <rect x="40" y="338" width="210" height="86" rx="11" fill="#eef2f7" stroke="#9aa7b4" stroke-width="1.2"/>
+  </g>
+  <text x="145" y="375" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2a37">Alignment stats</text>
+  <text x="145" y="396" text-anchor="middle" font-size="11" fill="#5b6776">samtools · ref-dist · NM</text>
+
+  <!-- CENTER: uniformity + truncation (teal, new) -->
+  <g filter="url(#sh)">
+    <rect x="285" y="338" width="210" height="86" rx="11" fill="#d8f3ec" stroke="#2bb89a" stroke-width="1.4"/>
+  </g>
+  <text x="390" y="366" text-anchor="middle" font-size="13.5" font-weight="600" fill="#0f3d34">Uniformity + truncation</text>
+  <text x="390" y="387" text-anchor="middle" font-size="11" fill="#2f6f63">Gini · Lorenz · CV · dropout</text>
+  <text x="390" y="403" text-anchor="middle" font-size="11" fill="#2f6f63">multimapping · length fraction</text>
+
+  <!-- RIGHT: decoding (amber, optional) -->
+  <g filter="url(#sh)">
+    <rect x="530" y="338" width="210" height="86" rx="11" fill="#fbe7cf" stroke="#e0a23b" stroke-width="1.4"/>
+  </g>
+  <text x="635" y="366" text-anchor="middle" font-size="13.5" font-weight="600" fill="#5a3d12">Decoding (optional)</text>
+  <text x="635" y="387" text-anchor="middle" font-size="11" fill="#8a6320">cutadapt trim → payload</text>
+  <text x="635" y="403" text-anchor="middle" font-size="11" fill="#8a6320">→ twist_decoder</text>
+
+  <!-- MULTIQC (existing) -->
+  <g filter="url(#sh)">
+    <rect x="270" y="468" width="240" height="54" rx="11" fill="#eef2f7" stroke="#9aa7b4" stroke-width="1.2"/>
+  </g>
+  <text x="390" y="490" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2a37">MultiQC report</text>
+  <text x="390" y="508" text-anchor="middle" font-size="11" fill="#5b6776">unified HTML</text>
+
+  <!-- ===== legend ===== -->
+  <g font-size="11" fill="#3a4654">
+    <rect x="92"  y="544" width="13" height="13" rx="3.5" fill="#eef2f7" stroke="#9aa7b4"/>
+    <text x="111" y="554">existing</text>
+    <rect x="186" y="544" width="13" height="13" rx="3.5" fill="#d8f3ec" stroke="#2bb89a"/>
+    <text x="205" y="554">new — uniformity &amp; QC</text>
+    <rect x="372" y="544" width="13" height="13" rx="3.5" fill="#fbe7cf" stroke="#e0a23b"/>
+    <text x="391" y="554">optional — decoding</text>
+    <rect x="540" y="544" width="13" height="13" rx="3.5" fill="#e9e3fb" stroke="#7c5cdb"/>
+    <text x="559" y="554">shared BAM hub</text>
+  </g>
+</svg>
