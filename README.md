@@ -39,7 +39,7 @@ Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
 
 ## Workflow
 
-![qualigo workflow schematics](misc/ninjaseq_workflow.png)
+![qualigo workflow schematics](config/qualigo_workflow.svg)
 
 Rule modules live in `workflow/rules/`: `common.smk`, `minknown.smk`,
 `fastqs.smk`, `readqc.smk`, `align.smk`, `uniformity.smk`, `decoding.smk`,
