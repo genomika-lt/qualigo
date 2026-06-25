@@ -1,6 +1,6 @@
 rule minimap2:
     input:
-        target=config["reference"],
+        target=reference,
         query="results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
     output:
         "results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
@@ -49,7 +49,7 @@ rule parse_samtools_stats:
 rule count_seqs_bam:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
-        ref=config["reference"],
+        ref=reference,
     output:
         out="results/aligned/stats/{experiment_id}_{sample_id}_ref_dist.csv",
     params:

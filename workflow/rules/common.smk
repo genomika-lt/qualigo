@@ -4,7 +4,7 @@ import pandas as pd
 from snakemake.utils import validate
 
 
-def _resolve_experiments_path(path):
+def _resolve_path(path):
     candidates = [path]
     if not os.path.isabs(path):
         candidates.extend(
@@ -17,9 +17,19 @@ def _resolve_experiments_path(path):
     for candidate in candidates:
         if os.path.exists(candidate):
             return candidate
+    return path
+
+
+def _resolve_experiments_path(path):
+    resolved = _resolve_path(path)
+    if os.path.exists(resolved):
+        return resolved
     raise FileNotFoundError(
-        f"Could not find experiments sheet at any of: {', '.join(candidates)}"
+        f"Could not find experiments sheet at any of: {path}, {os.path.join(workflow.basedir, path)}, {os.path.join(workflow.basedir, '..', path)}, {os.path.join(workflow.basedir, '..', '..', path)}"
     )
+
+
+reference = _resolve_path(config["reference"])
 
 
 samples = pd.read_csv(

@@ -1,7 +1,7 @@
 rule uniformity_stats:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
-        ref=config["reference"],
+        ref=reference,
     output:
         representation="results/uniformity/{experiment_id}_{sample_id}_representation.csv",
         metrics="results/uniformity/{experiment_id}_{sample_id}_uniformity.csv",
@@ -25,7 +25,7 @@ rule uniformity_stats:
 rule truncation_stats:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
-        ref=config["reference"],
+        ref=reference,
     output:
         metrics="results/uniformity/{experiment_id}_{sample_id}_truncation.csv",
         hist="results/uniformity/{experiment_id}_{sample_id}_lfrac.csv",
