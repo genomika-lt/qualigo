@@ -24,8 +24,12 @@ rule samtools_stats:
         extra="",
     log:
         "logs/samtools_stats_{experiment_id}_{sample_id}.log",
-    wrapper:
-        "v3.13.3/bio/samtools/stats"
+    conda:
+        "../envs/pysam.yaml"
+    shell:
+        """
+        samtools stats {params.extra} {input.bam} > {output} 2>{log}
+        """
 
 
 rule parse_samtools_stats:
