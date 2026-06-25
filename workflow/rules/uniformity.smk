@@ -16,7 +16,10 @@ rule uniformity_stats:
         lorenz="results/uniformity/{experiment_id}_{sample_id}_lorenz.csv",
     params:
         samples=lambda wildcards: wildcards.experiment_id,
-        min_width_frac=config.get("uniformity", {}).get("min_width_frac", 0.90),
+        mapq_min=config.get("uniformity", {}).get("mapq_min", 1),
+        # width filter is optional: null / 0 disables it (truncated reads are
+        # then still counted, instead of being turned into apparent dropout)
+        min_width_frac=config.get("uniformity", {}).get("min_width_frac", None),
         max_nm=config.get("uniformity", {}).get("max_nm", 4),
     log:
         "logs/uniformity_{experiment_id}_{sample_id}.log",

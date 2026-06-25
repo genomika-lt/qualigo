@@ -46,8 +46,8 @@ def truncation_stats(
         }]
     ).to_csv(out_metrics, index=False)
 
-    # length-fraction distribution (0 .. 1.2) for a MultiQC linegraph
-    bins = np.linspace(0, 1.2, int(hist_bins) + 1)
+    # length-fraction distribution (0 .. 1.0; lfrac = ref_width/ref_len <= 1)
+    bins = np.linspace(0, 1.0, int(hist_bins) + 1)
     hist, _ = np.histogram(a, bins=bins)
     centers = ((bins[:-1] + bins[1:]) / 2).round(3)
     pd.DataFrame([hist], index=[samples], columns=centers).to_csv(

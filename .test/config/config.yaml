@@ -30,9 +30,17 @@ read_qc:
 # representation uniformity + truncation  [NinjaSeq core, always on]
 # -------------------------------------------------------------------
 uniformity:
-  # high-confidence primary alignment filter for the per-reference counts
-  min_width_frac: 0.90  # aligned width must be >= this fraction of the reference length
-  max_nm: 4             # maximum NM (edit distance) to keep a read in the count
+  # MAPQ floor for the per-reference counts. minimap2 gives MAPQ 0 to reads that
+  # map equally well to several references (common in oligo pools); those are
+  # excluded from the counts and reported as `pct_multimapping` instead.
+  mapq_min: 1
+  # OPTIONAL width filter: aligned width must be >= this fraction of the
+  # reference length. Leave as `null` (disabled) so that truncated-but-present
+  # reads are still counted; set e.g. 0.90 only if you specifically want to
+  # exclude partial alignments from the representation counts.
+  min_width_frac: null
+  # OPTIONAL max NM (edit distance) to keep a read; null disables.
+  max_nm: 4
 truncation:
   lfrac_threshold: 0.95 # reads with aligned_width / ref_length < this are "truncated"
   hist_bins: 60         # number of bins for the length-fraction distribution

@@ -39,6 +39,8 @@ if config.get("decoding", {}).get("enabled", False):
         shell:
             r"""
             (
+            set -euo pipefail
+
             cutadapt {input} \
                 -g {params.rd1_5p} \
                 --cores {threads} \
@@ -54,11 +56,20 @@ if config.get("decoding", {}).get("enabled", False):
                 > {output.report}
 
             if [ "{params.sample_n}" -gt 0 ]; then
-                seqkit sample -n {params.sample_n} {output.fastq} \
+                seqkit sample -n {params.sample_n} --rand-seed 11 {output.fastq} \
                   | seqkit seq --seq --line-width 0 --out-file {output.payload}
             else
                 seqkit seq --seq --line-width 0 {output.fastq} \
                   --out-file {output.payload}
+            fi
+
+            # Guard against silent empty output: if every read was discarded
+            # (e.g. min_length too high for this design, or wrong primer), fail
+            # loudly instead of handing the decoder an empty file.
+            if [ ! -s {output.payload} ]; then
+                echo "ERROR: no reads survived trimming for {wildcards.experiment_id}_{wildcards.sample_id}." >&2
+                echo "Check decoding.rd1_5p, decoding.min_length and the read structure." >&2
+                exit 1
             fi
             ) 2> {log}
             """

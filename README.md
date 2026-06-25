@@ -6,6 +6,13 @@
 A Snakemake workflow for quality control of synthetic oligonucleotide sequencing
 data produced by ONT nanopore sequencers.
 
+This version extends the original pipeline with **representation-uniformity** and
+**truncation** metrics adapted from the
+[NinjaSeq](https://github.com/genomika-lt/NinjaSeq) analysis, optional per-read
+quality metrics parsed directly from basecalled BAM tags, and an optional
+**Twist codec decoding** module. Every added metric is computed from the sorted
+BAM the pipeline already produces — there is no second alignment step.
+
 ## Contents
 
 - [Overview](#overview)
@@ -39,28 +46,64 @@ Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
 
 ## Workflow
 
+```mermaid
+flowchart TD
+    RUN[/"ONT run directory<br/>pod5_pass · fastq_pass · MinKNOW CSVs"/]
+
+    %% MinKNOW
+    RUN --> MK["MinKNOW parsing"]
+    MK --> MKO["throughput · pore activity<br/>sequencing · ratio"]
+
+    %% ingest
+    RUN --> BC{"basecalling?"}
+    BC -- "True" --> DORADO["dorado basecaller<br/>(sup@v5)"]
+    DORADO --> UBAM["unmapped BAM<br/>qs / st tags"]
+    UBAM --> RQC["read QC<br/>qscore · % ≥ Q9 · duration"]
+    UBAM --> SF["samtools fastq"]
+    BC -- "False" --> CAT["concatenate<br/>fastq_pass"]
+    SF --> FQ["reads.fastq.gz"]
+    CAT --> FQ
+
+    %% qc + alignment
+    FQ --> FASTQC["FastQC"]
+    FQ --> MM2["minimap2<br/>short-read mode"]
+    MM2 --> BAM[("sorted BAM<br/>shared input")]
+
+    %% from the BAM
+    BAM --> STATS["samtools stats<br/>MAPQ · INS · DEL · COV"]
+    BAM --> REFNM["per-reference counts<br/>NM mismatches"]
+    BAM --> UNI["uniformity<br/>Gini · Lorenz · CV<br/>dropout · multimapping"]
+    BAM --> TRUNC["truncation<br/>length fraction"]
+
+    %% optional decoding
+    FQ -. "optional" .-> CT["codec_trim<br/>cutadapt + seqkit"]
+    CT --> PAY["payload.txt"]
+    PAY -. "run_decode" .-> DEC["twist_decoder<br/>(Docker)"]
+
+    %% report
+    MKO --> MQC["MultiQC report"]
+    RQC --> MQC
+    FASTQC --> MQC
+    STATS --> MQC
+    REFNM --> MQC
+    UNI --> MQC
+    TRUNC --> MQC
+    CT --> MQC
+
+    classDef existing fill:#eef2f7,stroke:#9aa7b4,color:#1f2a37;
+    classDef core fill:#d8f3ec,stroke:#2bb89a,color:#0f3d34;
+    classDef optional fill:#fbe7cf,stroke:#e0a23b,color:#5a3d12;
+    classDef hub fill:#e9e3fb,stroke:#7c5cdb,color:#2e1f5e;
+
+    class RUN,MK,MKO,BC,DORADO,UBAM,SF,CAT,FQ,FASTQC,MM2,STATS,REFNM,MQC existing;
+    class RQC,UNI,TRUNC core;
+    class CT,PAY,DEC optional;
+    class BAM hub;
 ```
-run directory
-     │
-     ├─ MinKNOW parsing ───────────────┐
-     │                                 │
-     ├─ ingest reads                   │
-     │    ├─ basecalling: dorado → uBAM (qs/st) → FASTQ
-     │    │        └─ read QC (qscore) ┤
-     │    └─ no basecalling: concat FASTQ
-     │                                 │
-     ├─ FastQC ────────────────────────┤
-     │                                 │
-     └─ minimap2 → sorted BAM ─────── shared input
-              ├─ samtools stats (MAPQ / INS / DEL / COV)
-              ├─ per-reference counts, NM counts
-              ├─ uniformity (Gini, Lorenz, CV, dropout)   ← NinjaSeq
-              └─ truncation (length fraction)             ← NinjaSeq
-                                        │
-        optional: codec trim + decode ──┤   (Twist pools only)
-                                        │
-                                  MultiQC report
-```
+
+**Legend** — grey: original qualigo steps · teal: added uniformity / truncation
+(NinjaSeq) and per-read QC · amber: optional codec decoding · purple: the sorted
+BAM that every downstream metric shares.
 
 Rule modules live in `workflow/rules/`: `common.smk`, `minknown.smk`,
 `fastqs.smk`, `readqc.smk`, `align.smk`, `uniformity.smk`, `decoding.smk`,
@@ -105,8 +148,9 @@ Key options (see the file for the full annotated list):
 | `reference`                  | `resources/ref.fa` | reference FASTA of the oligo pool                                 |
 | `basecalling`                | `False`          | basecall POD5 with dorado (`True`) or use `fastq_pass` (`False`)    |
 | `read_qc.qscore_pass`        | `9`              | qscore threshold for the "% passing" metric                        |
-| `uniformity.min_width_frac`  | `0.90`           | min aligned-width / ref-length to count a read (high-confidence)   |
-| `uniformity.max_nm`          | `4`              | max NM (edit distance) to count a read                             |
+| `uniformity.mapq_min`        | `1`              | MAPQ floor; ambiguous multi-mappers (MAPQ 0) are excluded + reported |
+| `uniformity.min_width_frac`  | `null` (off)     | optional: exclude alignments narrower than this fraction of the ref |
+| `uniformity.max_nm`          | `4`              | optional: max NM (edit distance) to count a read (`null` disables)  |
 | `truncation.lfrac_threshold` | `0.95`           | reads below this length fraction are "truncated"                   |
 | `decoding.enabled`           | `False`          | turn the optional codec module on                                  |
 | `decoding.run_decode`        | `False`          | additionally run the `twist_decoder` Docker pipeline               |
@@ -157,18 +201,27 @@ Minimap2, Basecalling, Uniformity and Decoding sections.
 
 ## Metric definitions
 
-- **Representation count** — primary alignments per reference, high-confidence
-  filtered (`uniformity.min_width_frac`, `uniformity.max_nm`). Every reference is
-  present, with unobserved references set to `0`, so dropout is captured.
+- **Representation count** — primary alignments per reference, after a MAPQ
+  floor (`uniformity.mapq_min`) so that ambiguous multi-mappers are not
+  attributed to one arbitrary reference. The fraction excluded this way is
+  reported as `pct_multimapping`. Every reference is present, with unobserved
+  references set to `0`, so dropout is captured. An optional width filter
+  (`uniformity.min_width_frac`, off by default) and NM filter
+  (`uniformity.max_nm`) can further restrict which reads are counted.
 - **Gini / uniformity** — Gini coefficient of the per-reference counts;
-  `uniformity = 1 − Gini` (1 = perfectly even representation).
+  `uniformity = 1 − Gini` (1 = perfectly even representation). Both are reported
+  as `NaN` for a sample with no countable reads, rather than as a misleading
+  "perfect" value.
 - **CV** — coefficient of variation (std / mean) of the per-reference counts.
+- **pct_multimapping** — percentage of primary reads below the MAPQ floor.
 - **pct_refs_covered** — percentage of references with at least one read.
 - **Lorenz curve** — cumulative fraction of reads vs cumulative fraction of
   references; the diagonal corresponds to perfectly uniform representation.
 - **Truncation** — `lfrac = aligned_width / reference_length` per primary read
   (reference length is read from the FASTA per reference). A read is truncated
-  when `lfrac < truncation.lfrac_threshold`.
+  when `lfrac < truncation.lfrac_threshold`. Note this is computed independently
+  of the uniformity width filter, so truncated reads still appear here even when
+  excluded from the representation counts.
 
 ## Optional decoding module
 
@@ -194,3 +247,15 @@ The rule then runs `twist_import → twist_cluster → twist_cluster_merge →
 twist_decode` inside the container and copies the decoded dataset out. The
 decode step is proprietary and is intentionally off by default; the trimming and
 payload extraction are fully reproducible without it.
+
+## Credits and citation
+
+- Original workflow: [jsimonas/oligo-bench](https://github.com/jsimonas/oligo-bench)
+  (please cite the original repository and its DOI if you use this pipeline).
+- Uniformity and truncation metrics adapted from
+  [genomika-lt/NinjaSeq](https://github.com/genomika-lt/NinjaSeq).
+- Decoding module adapted from the `codec_analysis` workflow (Twist codec
+  decoding of ONT-sequenced oligo pools).
+
+See `INTEGRATION.md` for a detailed description of how these components were
+merged and which files changed.
