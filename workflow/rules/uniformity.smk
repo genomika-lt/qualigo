@@ -17,7 +17,7 @@ rule uniformity_stats:
         "logs/uniformity_{experiment_id}_{sample_id}.log",
     threads: 4
     conda:
-        "../envs/uniformity.yaml"
+        "../envs/pysam.yaml"
     script:
         "../scripts/uniformity_stats.py"
 
@@ -37,6 +37,6 @@ rule truncation_stats:
         "logs/truncation_{experiment_id}_{sample_id}.log",
     threads: 4
     conda:
-        "../envs/uniformity.yaml"
+        "../envs/pysam.yaml"
     script:
         "../scripts/truncation_stats.py"

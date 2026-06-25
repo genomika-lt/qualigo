@@ -12,6 +12,6 @@ if config["basecalling"]:
         log:
             "logs/read_qc_{experiment_id}_{sample_id}.log",
         conda:
-            "../envs/uniformity.yaml"
+            "../envs/pysam.yaml"
         script:
             "../scripts/qc_bam_tags.py"
