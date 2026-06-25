@@ -6,13 +6,6 @@
 A Snakemake workflow for quality control of synthetic oligonucleotide sequencing
 data produced by ONT nanopore sequencers.
 
-This version extends the original pipeline with **representation-uniformity** and
-**truncation** metrics adapted from the
-[NinjaSeq](https://github.com/genomika-lt/NinjaSeq) analysis, optional per-read
-quality metrics parsed directly from basecalled BAM tags, and an optional
-**Twist codec decoding** module. Every added metric is computed from the sorted
-BAM the pipeline already produces — there is no second alignment step.
-
 ## Contents
 
 - [Overview](#overview)
@@ -201,15 +194,3 @@ The rule then runs `twist_import → twist_cluster → twist_cluster_merge →
 twist_decode` inside the container and copies the decoded dataset out. The
 decode step is proprietary and is intentionally off by default; the trimming and
 payload extraction are fully reproducible without it.
-
-## Credits and citation
-
-- Original workflow: [jsimonas/oligo-bench](https://github.com/jsimonas/oligo-bench)
-  (please cite the original repository and its DOI if you use this pipeline).
-- Uniformity and truncation metrics adapted from
-  [genomika-lt/NinjaSeq](https://github.com/genomika-lt/NinjaSeq).
-- Decoding module adapted from the `codec_analysis` workflow (Twist codec
-  decoding of ONT-sequenced oligo pools).
-
-See `INTEGRATION.md` for a detailed description of how these components were
-merged and which files changed.
