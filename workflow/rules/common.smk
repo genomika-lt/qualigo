@@ -89,12 +89,17 @@ def get_read_directory(wildcards):
             f"No entry found for experiment_id={wildcards.experiment_id}, sample_id={wildcards.sample_id}"
         )
     if config["basecalling"]:
-        input_dir = os.path.join(run_dir, "pod5_pass")
+        input_dirs = [
+            os.path.join(run_dir, "pod5_pass"),
+            os.path.join(run_dir, "pod5"),
+        ]
     else:
-        input_dir = os.path.join(run_dir, "fastq_pass")
-    if not os.path.exists(input_dir):
+        input_dirs = [os.path.join(run_dir, "fastq_pass")]
+
+    input_dir = next((path for path in input_dirs if os.path.exists(path)), None)
+    if input_dir is None:
         raise ValueError(
-            f"Directory {input_dir} does not exist for {wildcards.experiment_id}/{wildcards.sample_id}"
+            f"None of these directories exist for {wildcards.experiment_id}/{wildcards.sample_id}: {', '.join(input_dirs)}"
         )
     return input_dir
 
