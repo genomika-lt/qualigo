@@ -15,3 +15,47 @@ reference: resources/ref.fa
 # parameters for computational resources
 threads: 4
 memory: 36G
+
+# -------------------------------------------------------------------
+# read QC from basecalled (u)BAM tags  [decision A: "support both"]
+# -------------------------------------------------------------------
+# When basecalling is True, dorado emits an unmapped BAM carrying the
+# per-read qs (mean qscore) and st (start time) tags. These are parsed
+# directly. When basecalling is False (FASTQ ingest), per-read qs/st are
+# not available and this QC is skipped (FastQC + MinKNOW cover it).
+read_qc:
+  qscore_pass: 9        # threshold used to report the fraction of passing reads
+
+# -------------------------------------------------------------------
+# representation uniformity + truncation  [NinjaSeq core, always on]
+# -------------------------------------------------------------------
+uniformity:
+  # high-confidence primary alignment filter for the per-reference counts
+  min_width_frac: 0.90  # aligned width must be >= this fraction of the reference length
+  max_nm: 4             # maximum NM (edit distance) to keep a read in the count
+truncation:
+  lfrac_threshold: 0.95 # reads with aligned_width / ref_length < this are "truncated"
+  hist_bins: 60         # number of bins for the length-fraction distribution
+
+# -------------------------------------------------------------------
+# optional codec / decoding module  [decision C: fully optional]
+# -------------------------------------------------------------------
+# Trims the Twist Rd1 read primer, orients reads, extracts the fixed-length
+# payload, and (optionally) runs the proprietary twist_decoder container.
+# Set enabled: True to switch the module on. The actual decode step
+# (run_decode) additionally requires Docker and a locally built
+# `twist_decoder` image and is off by default.
+decoding:
+  enabled: False
+  samples: []                                  # list of sample_id to decode; empty = all samples
+  rd1_5p: GTCAGATGTGTATAAGAGACAG               # 5' Rd1 read primer (cutadapt -g)
+  payload_len: 151                             # length to keep after trimming (cutadapt --length)
+  min_length: 150                              # minimum read length to keep
+  quality_cutoff: "8,8"                        # cutadapt --quality-cutoff
+  error_rate: 0.25                             # cutadapt --error-rate
+  overlap: 12                                  # cutadapt --overlap
+  max_aer: 0.1                                 # cutadapt --max-aer
+  sample_n: 450000                             # downsample to N reads before decoding (0 = keep all)
+  run_decode: False                            # run the twist_decoder Docker pipeline
+  twist_decoder_image: twist_decoder           # name of the locally imported Docker image
+  decoded_subdir: DS15                         # dataset subdir copied out of the container

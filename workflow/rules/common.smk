@@ -78,3 +78,72 @@ def get_read_directory(wildcards):
             f"Directory {input_dir} does not exist for {wildcards.experiment_id}/{wildcards.sample_id}"
         )
     return input_dir
+
+
+def _ez(pattern):
+    """expand a pattern over the (experiment_id, sample_id) pairs (zip)."""
+    return expand(
+        pattern,
+        zip,
+        experiment_id=samples["experiment_id"],
+        sample_id=samples["sample_id"],
+    )
+
+
+def uniformity_targets():
+    """Representation uniformity (Gini/Lorenz) + truncation. Always produced."""
+    t = []
+    t += _ez("results/uniformity/{experiment_id}_{sample_id}_representation.csv")
+    t += _ez("results/uniformity/{experiment_id}_{sample_id}_uniformity.csv")
+    t += _ez("results/uniformity/{experiment_id}_{sample_id}_lorenz.csv")
+    t += _ez("results/uniformity/{experiment_id}_{sample_id}_truncation.csv")
+    t += _ez("results/uniformity/{experiment_id}_{sample_id}_lfrac.csv")
+    return t
+
+
+def readqc_targets():
+    """Per-read qs/st QC from the basecalled uBAM. Only when basecalling=True."""
+    if not config.get("basecalling", False):
+        return []
+    t = []
+    t += _ez("results/readqc/{experiment_id}_{sample_id}_qc_metrics.csv")
+    t += _ez("results/readqc/{experiment_id}_{sample_id}_qs_hist.csv")
+    return t
+
+
+def decoding_samples_df():
+    """Subset of the sample sheet that the optional decoding module runs on."""
+    sel = config.get("decoding", {}).get("samples", []) or []
+    if sel:
+        return samples[samples["sample_id"].isin([str(x) for x in sel])]
+    return samples
+
+
+def _ezd(pattern):
+    d = decoding_samples_df()
+    return expand(
+        pattern,
+        zip,
+        experiment_id=d["experiment_id"],
+        sample_id=d["sample_id"],
+    )
+
+
+def decoding_targets():
+    """Optional codec module: trim/orient/extract payload, optionally decode."""
+    if not config.get("decoding", {}).get("enabled", False):
+        return []
+    t = []
+    t += _ezd("results/decoding/{experiment_id}_{sample_id}_payload.txt")
+    t += _ezd("results/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+    if config["decoding"].get("run_decode", False):
+        t += _ezd("results/decoding/{experiment_id}_{sample_id}_decoded")
+    return t
+
+
+def multiqc_extra_inputs():
+    """Extra CSVs (beyond the original qualigo set) fed into MultiQC."""
+    t = uniformity_targets() + readqc_targets()
+    if config.get("decoding", {}).get("enabled", False):
+        t += _ezd("results/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+    return t

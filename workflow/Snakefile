@@ -7,12 +7,16 @@ configfile: "config/config.yaml"
 include: "rules/common.smk"
 include: "rules/minknown.smk"
 include: "rules/fastqs.smk"
+include: "rules/readqc.smk"
 include: "rules/align.smk"
+include: "rules/uniformity.smk"
+include: "rules/decoding.smk"
 include: "rules/qc.smk"
 
 
 rule all:
     input:
+        # ----- MinKNOW -----
         expand(
             "results/minknow/{experiment_id}_{sample_id}_throughput.csv",
             zip,
@@ -37,18 +41,27 @@ rule all:
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
+        # ----- reads -----
         expand(
             "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
+        # ----- FastQC -----
         expand(
             "results/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
+        expand(
+            "results/qc/fastqc/{experiment_id}_{sample_id}.html",
+            zip,
+            experiment_id=samples["experiment_id"],
+            sample_id=samples["sample_id"],
+        ),
+        # ----- alignment -----
         expand(
             "results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
             zip,
@@ -86,12 +99,6 @@ rule all:
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/qc/fastqc/{experiment_id}_{sample_id}.html",
-            zip,
-            experiment_id=samples["experiment_id"],
-            sample_id=samples["sample_id"],
-        ),
-        expand(
             "results/aligned/stats/{experiment_id}_{sample_id}_ref_dist.csv",
             zip,
             experiment_id=samples["experiment_id"],
@@ -103,4 +110,11 @@ rule all:
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
+        # ----- representation uniformity + truncation (NinjaSeq core) -----
+        *uniformity_targets(),
+        # ----- per-read qs/st QC (only when basecalling) -----
+        *readqc_targets(),
+        # ----- optional codec / decoding module -----
+        *decoding_targets(),
+        # ----- aggregated report -----
         "results/qc/multiqc.html",

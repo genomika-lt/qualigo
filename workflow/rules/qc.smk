@@ -33,6 +33,8 @@ rule multiqc:
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
+        # new metrics merged into the same report
+        *multiqc_extra_inputs(),
         config="config/multiqc_config.yaml",
     output:
         "results/qc/multiqc.html",

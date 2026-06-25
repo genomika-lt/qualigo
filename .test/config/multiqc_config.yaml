@@ -13,7 +13,7 @@ top_modules:
   - 'custom_content'
   - 'samtools'
   - 'minimap2'
-  
+
 log_filesize_limit: 2000000000
 
 # --------------------------------
@@ -75,7 +75,7 @@ custom_data:
             id: 'samtools_stats_mapq'
             title: 'Minimap2: Mapping Quality'
             ylab: 'Number of Reads'
-            xlab: 'Mapping Quality Score (MAPQ)' 
+            xlab: 'Mapping Quality Score (MAPQ)'
             yLog: True
     samtools_stats_nm:
         parent_id: 'minimap2'
@@ -99,7 +99,7 @@ custom_data:
             id: 'samtools_stats_ins'
             title: 'Minimap2: Insertion distribution'
             ylab: 'Frequency'
-            xlab: 'Insertion Length' 
+            xlab: 'Insertion Length'
     samtools_stats_del:
         parent_id: 'minimap2'
         parent_name: 'Minimap2'
@@ -123,8 +123,92 @@ custom_data:
             id: 'count_seqs_bam'
             title: 'Minimap2: Count distribution of reference sequences'
             ylab: 'Frequency'
-            xlab: 'Counts' 
+            xlab: 'Counts'
             xmin: 0
+
+    # ---------------- representation uniformity + truncation ----------------
+    oligo_uniformity:
+        parent_id: 'oligo_uniformity'
+        parent_name: 'Uniformity'
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_uniformity.csv'
+        section_name: 'Representation uniformity'
+        pconfig:
+            id: 'oligo_uniformity'
+            title: 'Uniformity (Gini, CV, dropout)'
+    oligo_lorenz:
+        parent_id: 'oligo_uniformity'
+        parent_name: 'Uniformity'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_lorenz.csv'
+        section_name: 'Lorenz curve'
+        pconfig:
+            id: 'oligo_lorenz'
+            title: 'Representation: Lorenz curve (diagonal = perfectly uniform)'
+            ylab: 'Cumulative % of reads'
+            xlab: 'Cumulative % of references'
+            xmax: 100
+            ymax: 100
+    oligo_truncation:
+        parent_id: 'oligo_uniformity'
+        parent_name: 'Uniformity'
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_truncation.csv'
+        section_name: 'Truncation'
+        pconfig:
+            id: 'oligo_truncation'
+            title: 'Truncation (aligned length fraction)'
+    oligo_lfrac:
+        parent_id: 'oligo_uniformity'
+        parent_name: 'Uniformity'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_lfrac.csv'
+        section_name: 'Length-fraction distribution'
+        pconfig:
+            id: 'oligo_lfrac'
+            title: 'Truncation: length-fraction distribution'
+            ylab: 'Number of reads'
+            xlab: 'Aligned width / reference length'
+
+    # ---------------- per-read qs/st QC (basecalling path) ------------------
+    ont_read_qc:
+        parent_id: 'ont_read_qc'
+        parent_name: 'Basecalling'
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_qc_metrics.csv'
+        section_name: 'Read QC (qs / st)'
+        pconfig:
+            id: 'ont_read_qc'
+            title: 'Per-read qscore summary'
+    ont_qs_hist:
+        parent_id: 'ont_read_qc'
+        parent_name: 'Basecalling'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_qs_hist.csv'
+        section_name: 'Qscore distribution'
+        pconfig:
+            id: 'ont_qs_hist'
+            title: 'Basecalling: qscore distribution'
+            ylab: 'Number of reads'
+            xlab: 'Mean read qscore (qs)'
+
+    # ---------------- optional codec / decoding module ----------------------
+    codec_trim:
+        parent_id: 'codec_decoding'
+        parent_name: 'Decoding'
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_cutadapt_stats.csv'
+        section_name: 'Codec trimming'
+        pconfig:
+            id: 'codec_trim'
+            title: 'Decoding: oriented Rd1 trimming'
 
 sp:
     ont_throughput:
@@ -145,6 +229,20 @@ sp:
         fn: '*_DEL.csv'
     count_seqs_bam:
         fn: '*_ref_dist.csv'
+    oligo_uniformity:
+        fn: '*_uniformity.csv'
+    oligo_lorenz:
+        fn: '*_lorenz.csv'
+    oligo_truncation:
+        fn: '*_truncation.csv'
+    oligo_lfrac:
+        fn: '*_lfrac.csv'
+    ont_read_qc:
+        fn: '*_qc_metrics.csv'
+    ont_qs_hist:
+        fn: '*_qs_hist.csv'
+    codec_trim:
+        fn: '*_cutadapt_stats.csv'
 
 extra_fn_clean_exts:
     - type: 'remove'
@@ -165,3 +263,17 @@ extra_fn_clean_exts:
       pattern: '_DEL.csv'
     - type: 'remove'
       pattern: '_ref_dist.csv'
+    - type: 'remove'
+      pattern: '_uniformity.csv'
+    - type: 'remove'
+      pattern: '_lorenz.csv'
+    - type: 'remove'
+      pattern: '_truncation.csv'
+    - type: 'remove'
+      pattern: '_lfrac.csv'
+    - type: 'remove'
+      pattern: '_qc_metrics.csv'
+    - type: 'remove'
+      pattern: '_qs_hist.csv'
+    - type: 'remove'
+      pattern: '_cutadapt_stats.csv'
