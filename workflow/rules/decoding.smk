@@ -12,7 +12,6 @@
 
 
 if config.get("decoding", {}).get("enabled", False):
-
     _dec = config["decoding"]
 
     rule codec_trim:

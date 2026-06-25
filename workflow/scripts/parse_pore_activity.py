@@ -1,3 +1,5 @@
+# pylint: disable=undefined-variable
+
 import pandas as pd
 import sys
 

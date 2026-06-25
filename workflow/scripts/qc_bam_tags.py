@@ -1,3 +1,5 @@
+# pylint: disable=undefined-variable
+
 import sys
 import pysam
 import numpy as np
