@@ -1,7 +1,7 @@
-# Snakemake workflow: `quoligo`
+# Snakemake workflow: `qualigo`
 
 [![Snakemake](https://img.shields.io/badge/snakemake-≥6.3.0-brightgreen.svg)](https://snakemake.github.io)
-[![GitHub actions status](https://github.com/jsimonas/quoligo/workflows/Tests/badge.svg)](https://github.com/jsimonas/quoligo/actions?query=branch%3Amain+workflow%3ATests)
+[![GitHub actions status](https://github.com/jsimonas/qualigo/workflows/Tests/badge.svg)](https://github.com/jsimonas/qualigo/actions?query=branch%3Amain+workflow%3ATests)
 
 
 A Snakemake workflow for quality control of synthetic oligonucleotide sequencing data produced by ONT nanopore sequencers
