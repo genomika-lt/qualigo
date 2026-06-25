@@ -1,16 +1,3 @@
-# ---------------------------------------------------------------------------
-# Optional codec / decoding module  [from codec_analysis.Rmd, decision C]
-# ---------------------------------------------------------------------------
-# Single-pass oriented trimming (codec_analysis "Workflow #2"): trims the Twist
-# Rd1 read primer in both orientations, flips reverse-complement reads to
-# forward, keeps the fixed-length payload, and writes a one-sequence-per-line
-# payload file ready for the decoder. The decode step itself is gated behind
-# `decoding.run_decode` because it needs Docker and a locally built, proprietary
-# `twist_decoder` image.
-#
-# Whole module is only defined when `decoding.enabled` is True.
-
-
 if config.get("decoding", {}).get("enabled", False):
     _dec = config["decoding"]
 

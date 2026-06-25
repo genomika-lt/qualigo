@@ -1,19 +1,3 @@
-# ---------------------------------------------------------------------------
-# Read ingest  [decision A: support both]
-# ---------------------------------------------------------------------------
-# basecalling == True : dorado writes an unmapped BAM that carries the per-read
-#                       qs (mean qscore) and st (start time) tags, then FASTQ is
-#                       derived from it. The uBAM feeds the read-QC module
-#                       (rules/readqc.smk).
-# basecalling == False: the run's fastq_pass/*.fastq.gz are concatenated. No
-#                       qs/st tags are available, so read-QC is skipped and
-#                       FastQC + MinKNOW cover those metrics.
-#
-# Both branches produce the same target:
-#   results/fastqs/{experiment_id}_{sample_id}.fastq.gz
-# so every downstream rule (alignment, etc.) is unchanged.
-
-
 if config["basecalling"]:
 
     rule basecall_ubam:
@@ -31,7 +15,7 @@ if config["basecalling"]:
             dorado basecaller sup@v5 \
                 --min-qscore 9 \
                 --no-trim \
-                {input.directory} > {output} 2> {log}
+                {input.directory} >{output} 2>{log}
             """
 
     rule ubam_to_fastq:
@@ -41,12 +25,12 @@ if config["basecalling"]:
             "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
         log:
             "logs/ubam_to_fastq_{experiment_id}_{sample_id}.log",
-        threads: config.get("threads", 4)
         conda:
             "../envs/samtools.yaml"
+        threads: config.get("threads", 4)
         shell:
             """
-            samtools fastq -@ {threads} {input} 2> {log} | gzip > {output}
+            samtools fastq -@ {threads} {input} 2>{log} | gzip >{output}
             """
 
 else:
@@ -58,7 +42,9 @@ else:
             "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
         log:
             "logs/fastqs_{experiment_id}_{sample_id}.log",
+        conda:
+            "../envs/base.yaml"
         shell:
             """
-            cat {input.directory}/*.fastq.gz > {output} 2> {log}
+            cat {input.directory}/*.fastq.gz >{output} 2>{log}
             """

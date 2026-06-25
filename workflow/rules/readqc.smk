@@ -1,12 +1,3 @@
-# ---------------------------------------------------------------------------
-# Read QC from basecalled uBAM tags  [NinjaSeq tab_qc_bam, decision A]
-# ---------------------------------------------------------------------------
-# Parses the per-read qs (mean qscore) and st (start time) tags emitted by
-# dorado and reports summary metrics + a qscore distribution for MultiQC.
-# Only defined when basecalling is enabled, because the FASTQ ingest path does
-# not carry these tags.
-
-
 if config["basecalling"]:
 
     rule read_qc_bam:

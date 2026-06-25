@@ -1,11 +1,3 @@
-# ---------------------------------------------------------------------------
-# Representation uniformity + truncation  [NinjaSeq core]
-# ---------------------------------------------------------------------------
-# Both rules consume the sorted BAM already produced by rules/align.smk plus
-# the reference FASTA — no re-alignment. Reference lengths are read from the
-# FASTA per reference (replacing NinjaSeq's hard-coded ref_len=140).
-
-
 rule uniformity_stats:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
