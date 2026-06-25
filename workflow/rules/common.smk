@@ -3,8 +3,26 @@ import glob
 import pandas as pd
 from snakemake.utils import validate
 
+
+def _resolve_experiments_path(path):
+    candidates = [path]
+    if not os.path.isabs(path):
+        candidates.extend(
+            [
+                os.path.join(workflow.basedir, path),
+                os.path.join(workflow.basedir, "..", path),
+                os.path.join(workflow.basedir, "..", "..", path),
+            ]
+        )
+    for candidate in candidates:
+        if os.path.exists(candidate):
+            return candidate
+    raise FileNotFoundError(
+        f"Could not find experiments sheet at any of: {', '.join(candidates)}"
+    )
+
 samples = pd.read_csv(
-    config["experiments"],
+    _resolve_experiments_path(config["experiments"]),
     dtype={"experiment_id": str, "sample_id": str, "run_dir": str},
 )
 
