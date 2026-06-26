@@ -6,11 +6,16 @@ rule fastqc:
         zip="results/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
     log:
         "logs/fastqc_{experiment_id}_{sample_id}.log",
+    conda:
+        "../envs/fastqc.yaml"
     threads: 1
-    resources:
-        mem_mb=8000,
-    wrapper:
-        "v3.10.0/bio/fastqc"
+    shell:
+        """
+        outdir=$(dirname {output.zip})
+        mkdir -p "$outdir"
+        fastqc --quiet --threads {threads} --outdir "$outdir" {input} >{log} 2>&1
+        mv "$outdir/{wildcards.experiment_id}_{wildcards.sample_id}_fastqc.html" {output.html}
+        """
 
 
 rule multiqc:
@@ -33,14 +38,17 @@ rule multiqc:
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
-        # new metrics merged into the same report
         *multiqc_extra_inputs(),
         config="config/multiqc_config.yaml",
     output:
         "results/qc/multiqc.html",
-    params:
-        extra="--verbose",
     log:
         "logs/multiqc.log",
-    wrapper:
-        "v3.10.0/bio/multiqc"
+    conda:
+        "../envs/multiqc.yaml"
+    shell:
+        """
+        multiqc --force --config {input.config} \
+            --filename multiqc.html --outdir results/qc \
+            results >{log} 2>&1
+        """
