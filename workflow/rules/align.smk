@@ -6,13 +6,17 @@ rule minimap2:
         "results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
     log:
         "logs/minimap2_{experiment_id}_{sample_id}.log",
-    params:
-        extra="-ax sr -L --MD -t8 -Y -k10 -w5 -m10 --secondary=yes",
-        sorting="coordinate",
-        sort_extra="",
-    threads: 4
-    wrapper:
-        "v3.13.3/bio/minimap2/aligner"
+    conda:
+        "../envs/minimap2.yaml"
+    threads: 8
+    shell:
+        """
+        (minimap2 -ax sr -L --MD -t {threads} -Y --eqx \
+            -k10 -w5 -m10 --secondary=yes \
+            {input.target} {input.query} \
+            | samtools sort -@ {threads} -o {output} -) 2>{log}
+        samtools index {output}
+        """
 
 
 rule samtools_stats:
