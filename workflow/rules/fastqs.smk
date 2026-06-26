@@ -25,7 +25,7 @@ if config["basecalling"]:
             "logs/basecall_{experiment_id}_{sample_id}.log",
         threads: config.get("threads", 4)
         resources:
-            dorado_gpu=1
+            dorado_gpu=1,
         shell:
             # dorado must be available on $PATH (GPU recommended). No --emit-fastq
             # here so the BAM retains the qs/st tags used by the read-QC module.
