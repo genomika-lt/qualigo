@@ -8,9 +8,7 @@ import pandas as pd
 sys.stderr = open(snakemake.log[0], "w")
 
 def count_mism_bam(bam, out, threads):
-    
-    pysam.index(bam)
-    
+
     inp = pysam.AlignmentFile(bam, 'rb', threads=threads)
     
     # init a dict to count mismaches
@@ -49,7 +47,7 @@ def count_mism_bam(bam, out, threads):
 
 
 count_mism_bam(
-    bam = snakemake.input[0],
+    bam = snakemake.input.bam,
     out = snakemake.output[0],
     threads = snakemake.threads
 )

@@ -8,9 +8,7 @@ import pandas as pd
 sys.stderr = open(snakemake.log[0], "w")
 
 def count_seqs_bam(bam, ref, samples, out, threads):
-    
-    pysam.index(bam)
-    
+
     inp = pysam.AlignmentFile(bam, 'rb', threads=threads)
     
     # get reference names
@@ -48,8 +46,8 @@ def count_seqs_bam(bam, ref, samples, out, threads):
 
 
 count_seqs_bam(
-    bam = snakemake.input[0],
-    ref = snakemake.input[1],
+    bam = snakemake.input.bam,
+    ref = snakemake.input.ref,
     samples = snakemake.params.samples,
     out = snakemake.output[0],
     threads = snakemake.threads

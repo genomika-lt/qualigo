@@ -3,7 +3,8 @@ rule minimap2:
         target=reference,
         query="results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
     output:
-        "results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bai="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
     log:
         "logs/minimap2_{experiment_id}_{sample_id}.log",
     conda:
@@ -14,8 +15,8 @@ rule minimap2:
         (minimap2 -ax sr -L --MD -t {threads} -Y --eqx \
             -k10 -w5 -m10 --secondary=yes \
             {input.target} {input.query} \
-            | samtools sort -@ {threads} -o {output} -) 2>{log}
-        samtools index {output}
+            | samtools sort -@ {threads} -o {output.bam} -) 2>{log}
+        samtools index {output.bam} {output.bai}
         """
 
 
@@ -57,6 +58,7 @@ rule parse_samtools_stats:
 rule count_seqs_bam:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bai="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
         ref=reference,
     output:
         out="results/aligned/stats/{experiment_id}_{sample_id}_ref_dist.csv",
@@ -74,6 +76,7 @@ rule count_seqs_bam:
 rule count_mism_bam:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bai="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
     output:
         out="results/aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv",
     log:
