@@ -16,7 +16,6 @@ data produced by ONT nanopore sequencers.
 - [Outputs](#outputs)
 - [Metric definitions](#metric-definitions)
 - [Optional decoding module](#optional-decoding-module)
-- [Credits and citation](#credits-and-citation)
 
 ## Overview
 
