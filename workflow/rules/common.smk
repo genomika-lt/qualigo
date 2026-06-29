@@ -87,6 +87,20 @@ def get_pore_activity_file(wildcards):
         )
 
 
+def get_report_file(wildcards):
+    run_dir = samples.loc[
+        (samples["experiment_id"] == wildcards.experiment_id)
+        & (samples["sample_id"] == wildcards.sample_id),
+        "run_dir",
+    ].values[0]
+    hits = glob.glob(os.path.join(run_dir, "report_*.json"))
+    if hits:
+        return hits[0]
+    raise FileNotFoundError(
+        f"No report_*.json for {wildcards.experiment_id}, {wildcards.sample_id}"
+    )
+
+
 def get_read_directory(wildcards):
     try:
         run_dir = samples.loc[

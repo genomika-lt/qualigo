@@ -29,6 +29,16 @@ custom_data:
         plot_type: 'table'
         file_glob: '*_throughput.csv'
         section_name: 'Throughput'
+    ont_initial_pores:
+        parent_id: 'custom_content'
+        parent_name: 'MinKNOW'
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_initial_pores.csv'
+        section_name: 'Initial pores'
+        pconfig:
+            id: 'ont_initial_pores'
+            title: 'MinKNOW: Initial pores (first mux scan)'
     ont_pore_activity:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
