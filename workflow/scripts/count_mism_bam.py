@@ -14,7 +14,7 @@ def count_mism_bam(bam, out, threads):
     # init a dict to count mismaches
     mism_counts = {
         'NM0': 0, 'NM1': 0, 'NM2': 0,
-        'NM3': 0, 'NM4': 0, '>NM5': 0
+        'NM3': 0, 'NM4': 0, 'NM>=5': 0
     }
     
     # parse the BAM file
@@ -33,7 +33,7 @@ def count_mism_bam(bam, out, threads):
             elif nm == 4:
                 mism_counts['NM4'] += 1
             else:
-                mism_counts['>NM5'] += 1
+                mism_counts['NM>=5'] += 1
     
     inp.close()
     
