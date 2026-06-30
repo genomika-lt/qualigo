@@ -80,7 +80,9 @@ if config.get("decoding", {}).get("enabled", False):
             input:
                 "results/decoding/{experiment_id}_{sample_id}_payload.txt",
             output:
-                decoded=directory("results/decoding/{experiment_id}_{sample_id}_decoded"),
+                decoded=directory(
+                    "results/decoding/{experiment_id}_{sample_id}_decoded"
+                ),
                 status="results/decoding/{experiment_id}_{sample_id}_decode_status.csv",
             params:
                 image=_dec.get("twist_decoder_image", "twist_decoder"),
