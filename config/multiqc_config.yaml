@@ -88,12 +88,10 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_MAPQ.csv'
         section_name: 'Mapping quality'
-        description: >
-            Derived from <code>samtools stats</code> MAPQ rows. X-axis is MAPQ score and Y-axis
-            is the number of primary alignments reported at that MAPQ value.
         pconfig:
             id: 'samtools_stats_mapq'
             title: 'Minimap2: Mapping Quality'
+            subtitle: 'Derived from samtools stats MAPQ rows. X-axis is MAPQ score and Y-axis is the number of primary alignments reported at that MAPQ value.'
             ylab: 'Number of Reads'
             xlab: 'Mapping Quality Score (MAPQ)'
             yLog: True
@@ -104,13 +102,10 @@ custom_data:
         plot_type: 'bargraph'
         file_glob: '*_nm_counts.csv'
         section_name: 'Mismatches'
-        section_extra: >
-            <p><em>NM distribution from BAM tag <code>NM</code> using primary alignments only
-            (secondary/supplementary excluded). Buckets are NM0, NM1, NM2, NM3, NM4, and
-            the last bucket contains reads with NM &gt;= 5.</em></p>
         pconfig:
             id: 'samtools_stats_nm'
             title: 'Minimap2: Number of Mismatches (NM)'
+            subtitle: 'NM distribution from BAM tag NM using primary alignments only (secondary/supplementary excluded). Buckets are NM0, NM1, NM2, NM3, NM4, and NM>=5.'
             xlab: 'Number of Reads'
     samtools_stats_ins:
         parent_id: 'minimap2'
@@ -119,12 +114,10 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_INS.csv'
         section_name: 'Insertions'
-        description: >
-            Insertion-length distribution from <code>samtools stats</code> ID rows
-            (insertion column). X-axis is insertion length and Y-axis is frequency.
         pconfig:
             id: 'samtools_stats_ins'
             title: 'Minimap2: Insertion distribution'
+            subtitle: 'Insertion-length distribution from samtools stats ID rows (insertion column). X-axis is insertion length and Y-axis is frequency.'
             ylab: 'Frequency'
             xlab: 'Insertion Length'
     samtools_stats_del:
@@ -134,12 +127,10 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_DEL.csv'
         section_name: 'Deletions'
-        description: >
-            Deletion-length distribution from <code>samtools stats</code> ID rows
-            (deletion column). X-axis is deletion length and Y-axis is frequency.
         pconfig:
             id: 'samtools_stats_del'
             title: 'Minimap2: Deletion distribution'
+            subtitle: 'Deletion-length distribution from samtools stats ID rows (deletion column). X-axis is deletion length and Y-axis is frequency.'
             ylab: 'Frequency'
             xlab: 'Deletion Length'
     count_seqs_bam:
@@ -149,13 +140,10 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_ref_dist.csv'
         section_name: 'Counts'
-        description: >
-            Histogram of per-reference read counts from BAM primary alignments
-            (secondary/supplementary excluded). For each reference, reads mapped to that
-            reference are counted; then the plot shows how many references have each count.
         pconfig:
             id: 'count_seqs_bam'
             title: 'Minimap2: Count distribution of reference sequences'
+            subtitle: 'Histogram of per-reference read counts from primary BAM alignments (secondary/supplementary excluded). For each reference, mapped reads are counted and then summarized as count frequency.'
             ylab: 'Frequency'
             xlab: 'Counts'
             xmin: 0
@@ -171,15 +159,10 @@ custom_data:
         plot_type: 'table'
         file_glob: '*_uniformity.csv'
         section_name: 'Representation uniformity'
-        description: >
-            Calculated on per-reference mapped-read counts after filtering primary alignments
-            by MAPQ, aligned-width fraction, and NM threshold. Current defaults in
-            <code>config/config.yaml</code> are <code>mapq_min=1</code>,
-            <code>min_width_frac=0.7</code>, and <code>max_nm=4</code>.
-            <code>pct_multimapping</code> reports the share of primary reads below MAPQ floor.
         pconfig:
             id: 'oligo_uniformity'
             title: 'Uniformity (Gini, CV, dropout)'
+            subtitle: 'Calculated from per-reference mapped-read counts after filtering primary alignments by MAPQ, aligned-width fraction, and NM threshold. Defaults: mapq_min=1, min_width_frac=0.7, max_nm=4. pct_multimapping is the share of primary reads below the MAPQ floor.'
     oligo_lorenz:
         parent_id: 'oligo_uniformity'
         parent_name: 'Uniformity'
@@ -187,12 +170,10 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_lorenz.csv'
         section_name: 'Lorenz curve'
-        description: >
-            Lorenz curve built from the same filtered per-reference counts used for uniformity.
-            Perfectly uniform representation follows the diagonal.
         pconfig:
             id: 'oligo_lorenz'
             title: 'Representation: Lorenz curve (diagonal = perfectly uniform)'
+            subtitle: 'Built from the same filtered per-reference counts as uniformity. Perfectly uniform representation follows the diagonal.'
             ylab: 'Cumulative % of reads'
             xlab: 'Cumulative % of references'
             xmax: 100
@@ -204,13 +185,10 @@ custom_data:
         plot_type: 'table'
         file_glob: '*_truncation.csv'
         section_name: 'Truncation'
-        description: >
-            Truncation metrics are based on aligned-length fraction
-            (<code>aligned width / reference length</code>). The default truncation threshold
-            is <code>lfrac_threshold=0.95</code> from <code>config/config.yaml</code>.
         pconfig:
             id: 'oligo_truncation'
             title: 'Truncation (aligned length fraction)'
+            subtitle: 'Based on aligned-length fraction (aligned width / reference length). Default truncation threshold is lfrac_threshold=0.95 from config/config.yaml.'
     oligo_lfrac:
         parent_id: 'oligo_uniformity'
         parent_name: 'Uniformity'
