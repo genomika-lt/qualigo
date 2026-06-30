@@ -106,10 +106,10 @@ if config.get("decoding", {}).get("enabled", False):
                         -v "$workdir":/data \
                         -v "$(pwd)/{output.decoded}":/output \
                         {params.image} /bin/bash -c "\
-                            /usr/twist/bin/twist_import /data /data/imported && \
-                            /usr/twist/bin/twist_cluster /data/imported /data/cluster && \
-                            /usr/twist/bin/twist_cluster_merge /data/imported /data/cluster /data/merged && \
-                            /usr/twist/bin/twist_decode /data/merged /data/decoded && \
+                            /usr/twist/bin/twist_import /data /data/imported; \
+                            /usr/twist/bin/twist_cluster /data/imported /data/cluster; \
+                            /usr/twist/bin/twist_cluster_merge /data/imported /data/cluster /data/merged; \
+                            /usr/twist/bin/twist_decode /data/merged /data/decoded; \
                             cp -r /data/decoded/{params.subdir} /output" \
                         > {log} 2>&1; then
                         if [ -d "{output.decoded}/{params.subdir}" ] && \
