@@ -87,8 +87,6 @@ if config.get("decoding", {}).get("enabled", False):
             log:
                 "logs/codec_decode_{experiment_id}_{sample_id}.log",
             shell:
-                # Requires Docker and a locally imported `twist_decoder` image:
-                #   cat twist_bioscience_codec_v2_external.tar | docker import - twist_decoder
                 r"""
                 set -euo pipefail
                 if ! command -v docker >/dev/null 2>&1; then
@@ -99,6 +97,7 @@ if config.get("decoding", {}).get("enabled", False):
                 workdir=$(mktemp -d)
                 cp {input} "$workdir/reads.txt"
                 docker run --rm \
+                    --user "$(id -u):$(id -g)" \
                     -v "$workdir":/data \
                     -v "$(pwd)/{output}":/output \
                     {params.image} /bin/bash -c "\
@@ -108,5 +107,5 @@ if config.get("decoding", {}).get("enabled", False):
                         /usr/twist/bin/twist_decode /data/merged /data/decoded; \
                         cp -r /data/decoded/{params.subdir} /output" \
                     > {log} 2>&1
-                rm -rf "$workdir"
+                rm -rf "$workdir" || true
                 """
