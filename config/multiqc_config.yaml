@@ -48,8 +48,8 @@ custom_data:
         section_name: 'Pore activity'
         pconfig:
             id: 'ont_pore_activity'
-            title: 'MinKNOW: Active Pores'
-            ylab: 'Number of Active Pores'
+            title: 'MinKNOW: Available Pores'
+            ylab: 'Available pores (avg per minute)'
             xlab: 'Experiment Time (minutes)'
     ont_pore_sequencing:
         parent_id: 'custom_content'
@@ -72,8 +72,8 @@ custom_data:
         section_name: 'Pore ratio'
         pconfig:
             id: 'ont_pore_ratio'
-            title: 'MinKNOW: Pore ratio (sequecing / active)'
-            ylab: 'Percentage, %'
+            title: 'MinKNOW: Sequencing occupancy'
+            ylab: '% of usable pores sequencing'
             xlab: 'Experiment Time (minutes)'
     samtools_stats_mapq:
         parent_id: 'minimap2'
