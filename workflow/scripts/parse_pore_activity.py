@@ -61,8 +61,13 @@ def parse_pore_activity(inp, sample, out, sample_rate):
     if act.shape != seq.shape or not act.index.equals(seq.index):
         raise ValueError("pore_act and pore_seq have different time axes")
 
-    # Protect ONLY the denominator; do not mutate the exported frames.
-    ratio = (seq / act.replace(0, np.nan)) * 100.0
+    # Occupancy: of the usable pores (sequencing + available), the fraction that
+    # are actively sequencing. Bounded 0-100%. Protect ONLY the denominator.
+    # (To fold adapter-in-pore time into "in use", add the "adapter" series to
+    #  both `seq` and `usable`; to express against ALL channels instead, divide
+    #  by the report's channel_count.)
+    usable = seq + act
+    ratio = (seq / usable.replace(0, np.nan)) * 100.0
 
     def to_row(series):
         row = series.to_frame().T

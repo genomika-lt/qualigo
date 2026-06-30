@@ -57,15 +57,24 @@ def parse_initial_pores(report, sample, out):
     timestamp = scan.get("mux_scan_timestamp") if scan else None
 
     available = int(counts.get(AVAILABLE_KEY, 0)) if counts else None
-    total = channel_count or (sum(int(v) for v in counts.values()) if counts else None)
-    pct = round(available / total * 100, 2) if available is not None and total else None
+    # Mux-scan counts are PER WELL (each channel has up to 4 wells), so the
+    # denominator is the total wells scanned -- NOT the physical channel_count.
+    # On a Flongle (1 well/channel) these coincide; on MinION/GridION/PromethION
+    # they differ ~4x, which is why channel_count produced >100% percentages.
+    total_wells = sum(int(v) for v in counts.values()) if counts else None
+    pct = (
+        round(available / total_wells * 100, 2)
+        if available is not None and total_wells
+        else None
+    )
 
     pd.DataFrame(
         [{
             "sample": sample,
             "initial_pores_available": available,
-            "total_channels": total,
+            "total_wells": total_wells,
             "pct_available": pct,
+            "channel_count": channel_count,
             "first_scan_seconds": int(timestamp) if timestamp is not None else None,
             "sample_rate": sample_rate,
         }]
