@@ -25,6 +25,9 @@ custom_data:
     ont_throughput:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
+        parent_description: >
+            MinKNOW run-level summaries (throughput, pore states, occupancy, and initial pore
+            availability from the first mux scan).
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_throughput.csv'
@@ -78,6 +81,9 @@ custom_data:
     samtools_stats_mapq:
         parent_id: 'minimap2'
         parent_name: 'Minimap2'
+        parent_description: >
+            Read-level alignment summaries derived from minimap2 BAM output and
+            <code>samtools stats</code>.
         file_format: 'csv'
         plot_type: 'linegraph'
         file_glob: '*_MAPQ.csv'
@@ -98,10 +104,10 @@ custom_data:
         plot_type: 'bargraph'
         file_glob: '*_nm_counts.csv'
         section_name: 'Mismatches'
-        description: >
-            NM distribution from BAM tag <code>NM</code> using primary alignments only
+        section_extra: >
+            <p><em>NM distribution from BAM tag <code>NM</code> using primary alignments only
             (secondary/supplementary excluded). Buckets are NM0, NM1, NM2, NM3, NM4, and
-            the last bucket contains reads with NM >= 5.
+            the last bucket contains reads with NM &gt;= 5.</em></p>
         pconfig:
             id: 'samtools_stats_nm'
             title: 'Minimap2: Number of Mismatches (NM)'
@@ -158,6 +164,9 @@ custom_data:
     oligo_uniformity:
         parent_id: 'oligo_uniformity'
         parent_name: 'Uniformity'
+        parent_description: >
+            Oligo representation and truncation metrics computed from primary alignments after
+            configured quality filters.
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_uniformity.csv'
@@ -219,6 +228,8 @@ custom_data:
     ont_read_qc:
         parent_id: 'ont_read_qc'
         parent_name: 'Basecalling'
+        parent_description: >
+            Per-read quality summaries from basecalled uBAM tags and qscore distributions.
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_qc_metrics.csv'
@@ -243,6 +254,8 @@ custom_data:
     codec_trim:
         parent_id: 'codec_decoding'
         parent_name: 'Decoding'
+        parent_description: >
+            Optional codec module outputs for trimming/orientation and decode status.
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_cutadapt_stats.csv'
