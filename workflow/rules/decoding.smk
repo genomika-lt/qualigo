@@ -23,7 +23,7 @@ if config.get("decoding", {}).get("enabled", False):
         conda:
             "../envs/codec.yaml"
         shell:
-            r"""
+            """
             (
             set -euo pipefail
 
@@ -80,32 +80,44 @@ if config.get("decoding", {}).get("enabled", False):
             input:
                 "results/decoding/{experiment_id}_{sample_id}_payload.txt",
             output:
-                directory("results/decoding/{experiment_id}_{sample_id}_decoded"),
+                decoded=directory("results/decoding/{experiment_id}_{sample_id}_decoded"),
+                status="results/decoding/{experiment_id}_{sample_id}_decode_status.csv",
             params:
                 image=_dec.get("twist_decoder_image", "twist_decoder"),
                 subdir=_dec.get("decoded_subdir", "DS15"),
             log:
                 "logs/codec_decode_{experiment_id}_{sample_id}.log",
             shell:
-                r"""
-                set -euo pipefail
+                """
+                set -uo pipefail
+                sample="{wildcards.experiment_id}_{wildcards.sample_id}"
+                mkdir -p {output.decoded}
+                status=no
+
                 if ! command -v docker >/dev/null 2>&1; then
-                    echo "ERROR: docker not found on PATH; cannot run twist_decoder." >&2
-                    exit 1
+                    echo "ERROR: docker not found on PATH; cannot run twist_decoder." > {log}
+                else
+                    workdir=$(mktemp -d)
+                    cp {input} "$workdir/reads.txt"
+                    if docker run --rm \
+                        --user "$(id -u):$(id -g)" \
+                        -v "$workdir":/data \
+                        -v "$(pwd)/{output.decoded}":/output \
+                        {params.image} /bin/bash -c "\
+                            /usr/twist/bin/twist_import /data /data/imported && \
+                            /usr/twist/bin/twist_cluster /data/imported /data/cluster && \
+                            /usr/twist/bin/twist_cluster_merge /data/imported /data/cluster /data/merged && \
+                            /usr/twist/bin/twist_decode /data/merged /data/decoded && \
+                            cp -r /data/decoded/{params.subdir} /output" \
+                        > {log} 2>&1; then
+                        if [ -d "{output.decoded}/{params.subdir}" ] && \
+                           [ -n "$(ls -A "{output.decoded}/{params.subdir}" 2>/dev/null)" ]; then
+                            status=yes
+                        fi
+                    fi
+                    rm -rf "$workdir" || true
                 fi
-                mkdir -p {output}
-                workdir=$(mktemp -d)
-                cp {input} "$workdir/reads.txt"
-                docker run --rm \
-                    --user "$(id -u):$(id -g)" \
-                    -v "$workdir":/data \
-                    -v "$(pwd)/{output}":/output \
-                    {params.image} /bin/bash -c "\
-                        /usr/twist/bin/twist_import /data /data/imported; \
-                        /usr/twist/bin/twist_cluster /data/imported /data/cluster; \
-                        /usr/twist/bin/twist_cluster_merge /data/imported /data/cluster /data/merged; \
-                        /usr/twist/bin/twist_decode /data/merged /data/decoded; \
-                        cp -r /data/decoded/{params.subdir} /output" \
-                    > {log} 2>&1
-                rm -rf "$workdir" || true
+
+                printf 'Sample,Decoded\n%s,%s\n' "$sample" "$status" > {output.status}
+                echo "decode status for $sample: $status" >> {log}
                 """

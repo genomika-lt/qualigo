@@ -186,6 +186,7 @@ def decoding_targets():
     t += _ezd("results/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
     if config["decoding"].get("run_decode", False):
         t += _ezd("results/decoding/{experiment_id}_{sample_id}_decoded")
+        t += _ezd("results/decoding/{experiment_id}_{sample_id}_decode_status.csv")
     return t
 
 
@@ -194,4 +195,6 @@ def multiqc_extra_inputs():
     t = uniformity_targets() + readqc_targets()
     if config.get("decoding", {}).get("enabled", False):
         t += _ezd("results/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+        if config["decoding"].get("run_decode", False):
+            t += _ezd("results/decoding/{experiment_id}_{sample_id}_decode_status.csv")
     return t

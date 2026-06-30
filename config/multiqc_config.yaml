@@ -250,6 +250,16 @@ custom_data:
         pconfig:
             id: 'codec_trim'
             title: 'Decoding: oriented Rd1 trimming'
+    codec_decode:
+        parent_id: 'codec_decoding'
+        parent_name: 'Decoding'
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_decode_status.csv'
+        section_name: 'Codec decoding'
+        pconfig:
+            id: 'codec_decode'
+            title: 'Decoding: twist_decoder status'
 
 sp:
     ont_throughput:
@@ -284,6 +294,8 @@ sp:
         fn: '*_qs_hist.csv'
     codec_trim:
         fn: '*_cutadapt_stats.csv'
+    codec_decode:
+        fn: '*_decode_status.csv'
 
 extra_fn_clean_exts:
     - type: 'remove'
@@ -318,3 +330,12 @@ extra_fn_clean_exts:
       pattern: '_qs_hist.csv'
     - type: 'remove'
       pattern: '_cutadapt_stats.csv'
+    - type: 'remove'
+      pattern: '_decode_status.csv'
+
+table_cond_formatting_rules:
+    Decoded:
+        pass:
+            - s_eq: 'yes'
+        fail:
+            - s_eq: 'no'
