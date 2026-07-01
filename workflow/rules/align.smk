@@ -55,24 +55,6 @@ rule parse_samtools_stats:
         "../scripts/parse_samtools_stats.py"
 
 
-rule count_seqs_bam:
-    input:
-        bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
-        bai="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
-        ref=reference,
-    output:
-        out="results/aligned/stats/{experiment_id}_{sample_id}_ref_dist.csv",
-    params:
-        samples=lambda wildcards: wildcards.experiment_id,
-    log:
-        "logs/count_sequences_{experiment_id}_{sample_id}.log",
-    threads: 4
-    conda:
-        "../envs/pysam.yaml"
-    script:
-        "../scripts/count_seqs_bam.py"
-
-
 rule count_mism_bam:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",

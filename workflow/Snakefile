@@ -105,18 +105,12 @@ rule all:
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/aligned/stats/{experiment_id}_{sample_id}_ref_dist.csv",
-            zip,
-            experiment_id=samples["experiment_id"],
-            sample_id=samples["sample_id"],
-        ),
-        expand(
             "results/aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
-        # ----- representation uniformity + truncation (NinjaSeq core) -----
+        # ----- representation uniformity + truncation -----
         *uniformity_targets(),
         # ----- per-read qs/st QC (only when basecalling) -----
         *readqc_targets(),

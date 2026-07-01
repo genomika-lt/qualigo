@@ -22,6 +22,21 @@ rule uniformity_stats:
         "../scripts/uniformity_stats.py"
 
 
+rule count_seqs_bam:
+    input:
+        representation="results/uniformity/{experiment_id}_{sample_id}_representation.csv",
+    output:
+        out="results/uniformity/{experiment_id}_{sample_id}_ref_dist.csv",
+    params:
+        samples=lambda wildcards: wildcards.experiment_id,
+    log:
+        "logs/count_sequences_{experiment_id}_{sample_id}.log",
+    conda:
+        "../envs/pandas.yaml"
+    script:
+        "../scripts/count_seqs_bam.py"
+
+
 rule truncation_stats:
     input:
         bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",

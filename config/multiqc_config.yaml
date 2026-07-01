@@ -91,8 +91,6 @@ custom_data:
             (secondary/supplementary excluded). Buckets: NM0, NM1, NM2, NM3, NM4, NM&gt;=5.</li>
             <li><b>Insertions / Deletions</b>: Indel-length distributions from
             <code>samtools stats</code> ID rows.</li>
-            <li><b>Counts</b>: Histogram showing how many references have each read-count
-            value (primary alignments only).</li>
             </ul>
         file_format: 'csv'
         plot_type: 'linegraph'
@@ -139,19 +137,6 @@ custom_data:
             title: 'Minimap2: Deletion distribution'
             ylab: 'Frequency'
             xlab: 'Deletion Length'
-    count_seqs_bam:
-        parent_id: 'minimap2'
-        parent_name: 'Minimap2'
-        file_format: 'csv'
-        plot_type: 'linegraph'
-        file_glob: '*_ref_dist.csv'
-        section_name: 'Counts'
-        pconfig:
-            id: 'count_seqs_bam'
-            title: 'Minimap2: Count distribution of reference sequences'
-            ylab: 'Frequency'
-            xlab: 'Counts'
-            xmin: 0
 
     # ---------------- representation uniformity + truncation ----------------
     oligo_uniformity:
@@ -172,6 +157,9 @@ custom_data:
             (default 0.95) of the reference length.</li>
             <li><b>Length-fraction distribution</b>: Per-read histogram of aligned width /
             reference length.</li>
+            <li><b>Counts</b>: Histogram of the filtered per-reference counts — how many
+            references got each read count, using the same <code>mapq_min</code> /
+            <code>min_width_frac</code> / <code>max_nm</code> filters as above.</li>
             </ul>
         file_format: 'csv'
         plot_type: 'table'
@@ -180,6 +168,24 @@ custom_data:
         pconfig:
             id: 'oligo_uniformity'
             title: 'Uniformity (Gini, CV, dropout)'
+    oligo_counts:
+        parent_id: 'oligo_uniformity'
+        parent_name: 'Uniformity'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_ref_dist.csv'
+        section_name: 'Counts'
+        description: >
+            Histogram of per-reference read counts after the same <code>mapq_min</code>,
+            <code>min_width_frac</code>, and <code>max_nm</code> filters used for
+            representation uniformity (built from <code>*_representation.csv</code>). The
+            plot shows how many references have each filtered read count.
+        pconfig:
+            id: 'oligo_counts'
+            title: 'Uniformity: Count distribution of reference sequences'
+            ylab: 'Frequency'
+            xlab: 'Counts'
+            xmin: 0
     oligo_lorenz:
         parent_id: 'oligo_uniformity'
         parent_name: 'Uniformity'
@@ -286,10 +292,10 @@ sp:
         fn: '*_INS.csv'
     samtools_stats_del:
         fn: '*_DEL.csv'
-    count_seqs_bam:
-        fn: '*_ref_dist.csv'
     oligo_uniformity:
         fn: '*_uniformity.csv'
+    oligo_counts:
+        fn: '*_ref_dist.csv'
     oligo_lorenz:
         fn: '*_lorenz.csv'
     oligo_truncation:

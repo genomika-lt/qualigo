@@ -146,6 +146,7 @@ def uniformity_targets():
     t += _ez("results/uniformity/{experiment_id}_{sample_id}_lorenz.csv")
     t += _ez("results/uniformity/{experiment_id}_{sample_id}_truncation.csv")
     t += _ez("results/uniformity/{experiment_id}_{sample_id}_lfrac.csv")
+    t += _ez("results/uniformity/{experiment_id}_{sample_id}_ref_dist.csv")  # NEW
     return t
 
 
