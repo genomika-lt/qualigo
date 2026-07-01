@@ -28,10 +28,10 @@ Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
    BAM `qs`/`st` tags;
 4. aligns reads to the reference with **minimap2** in short-read mode tuned for
    short constructs, then computes **samtools** statistics (MAPQ, insertions,
-   deletions, coverage), a per-reference read-count distribution, and NM
-   (mismatch) counts;
-5. evaluates **representation uniformity** (Gini, Lorenz, CV, dropout) and
-   **truncation** (length fraction) per sample;
+   deletions, coverage) and NM (mismatch) counts;
+5. evaluates **representation uniformity** (Gini, Lorenz, CV, dropout, a
+   filtered read-count distribution) and **truncation** (length fraction) per
+   sample;
 6. optionally **decodes** Twist-encoded pools (primer trimming + the proprietary
    `twist_decoder`);
 7. aggregates everything into a single **MultiQC** report.
@@ -184,9 +184,9 @@ results/
 ├── readqc/       *_qc_metrics.csv, *_qs_hist.csv    # basecalling path only
 ├── aligned/      {exp}_{sample}_aln.sorted.bam
 │   └── stats/    *.stats, *_MAPQ.csv, *_INS.csv, *_DEL.csv, *_COV.csv,
-│                 *_ref_dist.csv, *_nm_counts.csv
+│                 *_nm_counts.csv
 ├── uniformity/   *_representation.csv, *_uniformity.csv, *_lorenz.csv,
-│                 *_truncation.csv, *_lfrac.csv
+│                 *_truncation.csv, *_lfrac.csv, *_ref_dist.csv
 ├── decoding/     *_oriented.fastq.gz, *_payload.txt, *_cutadapt_stats.csv,
 │                 *_decoded/                          # optional module
 └── qc/           fastqc/, multiqc.html
@@ -204,6 +204,11 @@ Minimap2, Basecalling, Uniformity and Decoding sections.
   references set to `0`, so dropout is captured. An optional width filter
   (`uniformity.min_width_frac`, off by default) and NM filter
   (`uniformity.max_nm`) can further restrict which reads are counted.
+- **Count distribution** — histogram of the `Representation count` values
+  above (i.e. reads already filtered by `mapq_min` / `min_width_frac` /
+  `max_nm`): for each observed count, how many references have that many
+  reads. Reported in the Uniformity section alongside Gini/CV/Lorenz, so the
+  reads it counts always match the ones the uniformity metrics are based on.
 - **Gini / uniformity** — Gini coefficient of the per-reference counts;
   `uniformity = 1 − Gini` (1 = perfectly even representation). Both are reported
   as `NaN` for a sample with no countable reads, rather than as a misleading
@@ -226,20 +231,3 @@ trimming, then optionally runs the proprietary Twist decoder. It targets Twist
 pools sequenced on ONT (e.g. SQK-LSK114 ligation), where the Illumina Rd1 read
 primer is trimmed, reads are oriented to forward, and the fixed-length payload is
 extracted before decoding.
-
-Trimming (always, when `decoding.enabled: True`) uses `cutadapt` + `seqkit`:
-the 5′ Rd1 primer is trimmed in both orientations (`--revcomp`), reads shorter
-than `decoding.min_length` are discarded, the payload is cut to
-`decoding.payload_len`, and a one-sequence-per-line `*_payload.txt` is written.
-
-Decoding (when `decoding.run_decode: True`) requires Docker and a locally
-imported decoder image:
-
-```bash
-cat twist_bioscience_codec_v2_external.tar | docker import - twist_decoder
-```
-
-The rule then runs `twist_import → twist_cluster → twist_cluster_merge →
-twist_decode` inside the container and copies the decoded dataset out. The
-decode step is proprietary and is intentionally off by default; the trimming and
-payload extraction are fully reproducible without it.
