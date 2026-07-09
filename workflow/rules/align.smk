@@ -1,3 +1,16 @@
+rule prepare_reference:
+    input:
+        reference_raw,
+    output:
+        fasta="results/reference/ref.fa",
+    log:
+        "logs/prepare_reference.log",
+    conda:
+        "../envs/pysam.yaml"
+    script:
+        "../scripts/prepare_reference.py"
+
+
 rule minimap2:
     input:
         target=reference,
@@ -63,7 +76,7 @@ rule count_mism_bam:
         out="results/aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv",
     log:
         "logs/count_mism_{experiment_id}_{sample_id}.log",
-    threads: 4
+    threads: 8
     conda:
         "../envs/pysam.yaml"
     script:

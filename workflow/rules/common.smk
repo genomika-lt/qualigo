@@ -29,8 +29,8 @@ def _resolve_experiments_path(path):
     )
 
 
-reference = _resolve_path(config["reference"])
-
+reference_raw = _resolve_path(config["reference"])
+reference = "results/reference/ref.fa"
 
 samples = pd.read_csv(
     _resolve_experiments_path(config["experiments"]),
