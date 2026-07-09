@@ -71,8 +71,8 @@ A tab-separated sheet with one row per sample (validated against
 | `sample_id`     | sample identifier, as in the ONT output                 |
 | `run_dir`       | path to the ONT run directory for this sample           |
 
-`run_dir` is expected to contain `throughput_*.csv`, `pore_activity_*.csv`, and
-either `fastq_pass/` (FASTQ ingest) or `pod5_pass/` (basecalling).
+`run_dir` is expected to contain `throughput_*.csv`, `report_*.json`, and
+either `fastq_pass/` (FASTQ ingest) or `pod5/` (basecalling).
 
 ### Workflow settings — `config/config.yaml`
 
