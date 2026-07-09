@@ -26,8 +26,9 @@ custom_data:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
         parent_description: >
-            MinKNOW run-level summaries (throughput, pore states, occupancy, and initial pore
-            availability from the first mux scan).
+            MinKNOW run-level summaries: throughput, per-minute pore activity, per-well pore
+            scan results, and initial pore availability from the first mux scan. The pore
+            activity and pore scan plots reproduce the equivalent charts in the MinKNOW report.
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_throughput.csv'
@@ -46,40 +47,34 @@ custom_data:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
         file_format: 'csv'
-        plot_type: 'linegraph'
-        file_glob: '*_pore_act.csv'
-        section_name: 'Pore availability'
+        plot_type: 'bargraph'
+        file_glob: '*_pore_activity.csv'
+        section_name: 'Pore activity'
+        description: >
+            Reproduces the MinKNOW <b>Pore activity</b> chart. Percentage of total channel-time
+            spent in each grouped channel state, in 10-minute buckets. Sequencing includes
+            adapter time, matching MinKNOW's grouping.
         pconfig:
             id: 'ont_pore_activity'
-            title: 'MinKNOW: Usable pores (% of total)'
-            ylab: '% of total pores usable (sequencing + available)'
-            xlab: 'Experiment Time (minutes)'
-            ymax: 100
-    ont_pore_sequencing:
+            title: 'MinKNOW: Pore activity'
+            ylab: 'Pore activity status %'
+            cpswitch: false
+    ont_pore_scan:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
         file_format: 'csv'
-        plot_type: 'linegraph'
-        file_glob: '*_pore_seq.csv'
-        section_name: 'Pore sequencing'
+        plot_type: 'bargraph'
+        file_glob: '*_pore_scan.csv'
+        section_name: 'Pore scan'
+        description: >
+            Reproduces the MinKNOW <b>Pore scan</b> chart. Percentage of all wells scanned in
+            each category, at each mux scan. Per-well, so valid on MinION/PromethION as well as
+            Flongle.
         pconfig:
-            id: 'ont_pore_sequencing'
-            title: 'MinKNOW: Sequencing pores (% of total)'
-            ylab: '% of total pores sequencing'
-            xlab: 'Experiment Time (minutes)'
-            ymax: 100
-    ont_pore_ratio:
-        parent_id: 'custom_content'
-        parent_name: 'MinKNOW'
-        file_format: 'csv'
-        plot_type: 'linegraph'
-        file_glob: '*_pore_ratio.csv'
-        section_name: 'Pore ratio'
-        pconfig:
-            id: 'ont_pore_ratio'
-            title: 'MinKNOW: Sequencing occupancy'
-            ylab: '% of usable pores sequencing'
-            xlab: 'Experiment Time (minutes)'
+            id: 'ont_pore_scan'
+            title: 'MinKNOW: Pore scan'
+            ylab: '% of total wells'
+            cpswitch: false
     samtools_stats_mapq:
         parent_id: 'minimap2'
         parent_name: 'Minimap2'
@@ -281,11 +276,9 @@ sp:
     ont_initial_pores:
         fn: '*_initial_pores.csv'
     ont_pore_activity:
-        fn: '*_pore_act.csv'
-    ont_pore_sequencing:
-        fn: '*_pore_seq.csv'
-    ont_pore_ratio:
-        fn: '*_pore_ratio.csv'
+        fn: '*_pore_activity.csv'
+    ont_pore_scan:
+        fn: '*_pore_scan.csv'
     samtools_stats_mapq:
         fn: '*_MAPQ.csv'
     samtools_stats_nm:
@@ -319,11 +312,9 @@ extra_fn_clean_exts:
     - type: 'remove'
       pattern: '_initial_pores.csv'
     - type: 'remove'
-      pattern: '_pore_act.csv'
+      pattern: '_pore_activity.csv'
     - type: 'remove'
-      pattern: '_pore_seq.csv'
-    - type: 'remove'
-      pattern: '_pore_ratio.csv'
+      pattern: '_pore_scan.csv'
     - type: 'remove'
       pattern: '_MAPQ.csv'
     - type: 'remove'

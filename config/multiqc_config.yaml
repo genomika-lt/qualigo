@@ -276,11 +276,9 @@ sp:
     ont_initial_pores:
         fn: '*_initial_pores.csv'
     ont_pore_activity:
-        fn: '*_pore_act.csv'
-    ont_pore_sequencing:
-        fn: '*_pore_seq.csv'
-    ont_pore_ratio:
-        fn: '*_pore_ratio.csv'
+        fn: '*_pore_activity.csv'
+    ont_pore_scan:
+        fn: '*_pore_scan.csv'
     samtools_stats_mapq:
         fn: '*_MAPQ.csv'
     samtools_stats_nm:
@@ -314,11 +312,9 @@ extra_fn_clean_exts:
     - type: 'remove'
       pattern: '_initial_pores.csv'
     - type: 'remove'
-      pattern: '_pore_act.csv'
+      pattern: '_pore_activity.csv'
     - type: 'remove'
-      pattern: '_pore_seq.csv'
-    - type: 'remove'
-      pattern: '_pore_ratio.csv'
+      pattern: '_pore_scan.csv'
     - type: 'remove'
       pattern: '_MAPQ.csv'
     - type: 'remove'
