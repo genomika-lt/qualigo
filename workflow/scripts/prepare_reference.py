@@ -1,15 +1,9 @@
 # pylint: disable=undefined-variable
-"""Convert the reference to FASTA if it is a plain one-sequence-per-line file.
-
-Detection is by content, not file extension: if the first non-empty line starts
-with '>' the file is already FASTA and is passed through unchanged.
-Only A, C, G, T are allowed.
-"""
 
 import sys
-
 import pysam
 
+# logging
 sys.stderr = open(snakemake.log[0], "w")
 
 VALID = set("ACGT")
