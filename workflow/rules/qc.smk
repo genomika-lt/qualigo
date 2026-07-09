@@ -27,7 +27,13 @@ rule multiqc:
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/minknow/{experiment_id}_{sample_id}_initial_pores.csv",
+            "results/minknow/{experiment_id}_{sample_id}_pore_activity.csv",
+            zip,
+            experiment_id=samples["experiment_id"],
+            sample_id=samples["sample_id"],
+        ),
+        expand(
+            "results/minknow/{experiment_id}_{sample_id}_pore_scan.csv",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],

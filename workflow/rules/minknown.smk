@@ -14,24 +14,6 @@ rule throughput:
         "../scripts/add_id_to_csv.py"
 
 
-rule pore_activity:
-    input:
-        pore_activity=get_pore_activity_file,
-        report=get_report_file,
-    output:
-        "results/minknow/{experiment_id}_{sample_id}_pore_act.csv",
-        "results/minknow/{experiment_id}_{sample_id}_pore_seq.csv",
-        "results/minknow/{experiment_id}_{sample_id}_pore_ratio.csv",
-    log:
-        "logs/pore_{experiment_id}_{sample_id}.log",
-    params:
-        samples=lambda wildcards: wildcards.experiment_id,
-    conda:
-        "../envs/pandas.yaml"
-    script:
-        "../scripts/parse_pore_activity.py"
-
-
 rule initial_pores:
     input:
         get_report_file,
@@ -45,3 +27,19 @@ rule initial_pores:
         "../envs/pandas.yaml"
     script:
         "../scripts/parse_initial_pores.py"
+
+
+rule minknow_pores:
+    input:
+        get_report_file,
+    output:
+        "results/minknow/{experiment_id}_{sample_id}_pore_activity.csv",
+        "results/minknow/{experiment_id}_{sample_id}_pore_scan.csv",
+    log:
+        "logs/minknow_pores_{experiment_id}_{sample_id}.log",
+    params:
+        samples=lambda wildcards: wildcards.experiment_id,
+    conda:
+        "../envs/pandas.yaml"
+    script:
+        "../scripts/parse_minknow_pores.py"

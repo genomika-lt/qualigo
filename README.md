@@ -21,7 +21,7 @@ data produced by ONT nanopore sequencers.
 
 Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
 
-1. parses **MinKNOW** run files (throughput, pore activity / sequencing / ratio);
+1. parses **MinKNOW** run files (throughput, pore activity, pore scan, initial pores);
 2. ingests reads — either by **basecalling** POD5 with dorado or by
    concatenating an existing `fastq_pass`;
 3. runs **FastQC**, and (on the basecalling path) per-read **qscore** QC from the
