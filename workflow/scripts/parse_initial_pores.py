@@ -8,6 +8,8 @@ import pandas as pd
 sys.stderr = open(snakemake.log[0], "w")
 
 # MinKNOW category for "pore available for sequencing".
+# This is what MinKNOW's run log calls "available for immediate sequencing";
+# reserved_pore is deliberately excluded (reserve wells, not yet usable).
 AVAILABLE_KEY = "single_pore"
 
 
@@ -22,25 +24,46 @@ def _walk(obj):
             yield from _walk(v)
 
 
-def _seq_config(data):
-    """config_summary of the SEQUENCING acquisition (falls back to first seen)."""
-    first = None
-    for d in _walk(data):
-        if "sample_rate" in d and "channel_count" in d:
-            if first is None:
-                first = d
-            if str(d.get("purpose", "")).upper() == "SEQUENCING":
-                return d
-    return first or {}
-
-
-def _first_mux_scan(data):
-    """Earliest entry of the first mux_scan_results array found."""
-    for d in _walk(data):
-        res = d.get("mux_scan_results")
-        if isinstance(res, list) and res:
-            return sorted(res, key=lambda r: float(r.get("mux_scan_timestamp", 0)))[0]
+def _first(scope, key):
+    """First dict inside `scope` that contains `key`, else None."""
+    for d in _walk(scope):
+        if key in d:
+            return d
     return None
+
+
+def sequencing_acquisition(data):
+    """The SEQUENCING acquisition subtree.
+
+    A MinKNOW run is split into acquisitions (calibration, then sequencing),
+    each carrying its own config_summary / mux_scan_results. Every field must be
+    read from the SAME subtree, or a report with more than one acquisition can
+    silently report the calibration scan as the initial pore count.
+    """
+    acqs = [d for d in _walk(data) if "acquisition_run_info" in d]
+    if not acqs:
+        # single-acquisition report, or a shape we don't recognise
+        return data
+
+    for acq in acqs:
+        cfg = _first(acq, "purpose")
+        if cfg and str(cfg.get("purpose", "")).upper() == "SEQUENCING":
+            return acq
+
+    sys.stderr.write(
+        "WARNING: no acquisition with purpose=SEQUENCING; using the first of "
+        f"{len(acqs)}. Initial pores may reflect a non-sequencing phase.\n"
+    )
+    return acqs[0]
+
+
+def _first_mux_scan(acq):
+    """Earliest entry of this acquisition's mux_scan_results array."""
+    holder = _first(acq, "mux_scan_results")
+    res = (holder or {}).get("mux_scan_results")
+    if not res:
+        return None
+    return sorted(res, key=lambda r: float(r.get("mux_scan_timestamp", 0)))[0]
 
 
 def parse_initial_pores(report, sample, out):
@@ -48,17 +71,21 @@ def parse_initial_pores(report, sample, out):
     with open(report) as f:
         data = json.load(f)
 
-    cfg = _seq_config(data)
+    acq = sequencing_acquisition(data)
+
+    cfg = _first(acq, "channel_count") or {}
     channel_count = cfg.get("channel_count")
     sample_rate = cfg.get("sample_rate")
 
-    scan = _first_mux_scan(data)
+    scan = _first_mux_scan(acq)
     counts = scan.get("counts", {}) if scan else {}
     timestamp = scan.get("mux_scan_timestamp") if scan else None
 
     available = int(counts.get(AVAILABLE_KEY, 0)) if counts else None
     # Mux-scan counts are PER WELL (each channel has up to 4 wells), so the
     # denominator is the total wells scanned -- NOT the physical channel_count.
+    # This is also the denominator MinKNOW itself uses: its pore-scan chart sets
+    # the y-axis maximum to total_pores == sum(counts).
     # On a Flongle (1 well/channel) these coincide; on MinION/GridION/PromethION
     # they differ ~4x, which is why channel_count produced >100% percentages.
     total_wells = sum(int(v) for v in counts.values()) if counts else None
