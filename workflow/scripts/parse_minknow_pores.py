@@ -18,25 +18,46 @@ def _walk(obj):
             yield from _walk(v)
 
 
-def _find(data, key):
-    """First dict containing `key`, preferring the SEQUENCING acquisition."""
-    first = None
-    for d in _walk(data):
+def _first(scope, key):
+    """First dict inside `scope` that contains `key`, else None."""
+    for d in _walk(scope):
         if key in d:
-            if first is None:
-                first = d
-            if str(d.get("purpose", "")).upper() == "SEQUENCING":
-                return d
-    return first
+            return d
+    return None
+
+
+def sequencing_acquisition(data):
+    """The SEQUENCING acquisition subtree.
+
+    A MinKNOW run is split into acquisitions (calibration, then sequencing),
+    each carrying its own config_summary / duty_time / mux_scan_results. Every
+    field must be read from the SAME subtree, or a report with more than one
+    acquisition can silently mix calibration data into the sequencing plots.
+    """
+    acqs = [d for d in _walk(data) if "acquisition_run_info" in d]
+    if not acqs:
+        # single-acquisition report, or a shape we don't recognise
+        return data
+
+    for acq in acqs:
+        cfg = _first(acq, "purpose")
+        if cfg and str(cfg.get("purpose", "")).upper() == "SEQUENCING":
+            return acq
+
+    sys.stderr.write(
+        "WARNING: no acquisition with purpose=SEQUENCING; using the first of "
+        f"{len(acqs)}. Pore plots may reflect a non-sequencing phase.\n"
+    )
+    return acqs[0]
 
 
 def _label(style, fallback):
     return (style or {}).get("label", fallback)
 
 
-def _state_groups(data):
-    """raw state name -> grouped label, in MinKNOW's own display order."""
-    info = _find(data, "channel_state_info")
+def _state_groups(acq):
+    """raw channel state -> grouped label, in MinKNOW's own display order."""
+    info = _first(acq, "channel_state_info")
     mapping, order = {}, []
     for grp in (info or {}).get("channel_state_info", {}).get("groups", []):
         label = _label(grp.get("style"), grp["name"])
@@ -46,9 +67,9 @@ def _state_groups(data):
     return mapping, order
 
 
-def _scan_groups(data):
-    """mux category name -> grouped label, in MinKNOW's own display order."""
-    meta = _find(data, "mux_scan_metadata")
+def _scan_groups(acq):
+    """mux category -> grouped label, in MinKNOW's own display order."""
+    meta = _first(acq, "mux_scan_metadata")
     mapping, order = {}, []
     for grp in (meta or {}).get("mux_scan_metadata", {}).get("category_groups", []):
         label = _label(grp.get("style"), grp["name"])
@@ -63,45 +84,51 @@ def _row_key(sample, minutes):
     return f"{sample} | {int(round(minutes)):05d} min"
 
 
-def parse_pore_activity(data, sample):
+def _frame(rows, columns):
+    return pd.DataFrame.from_dict(rows, orient="index").reindex(columns=columns).fillna(0.0)
+
+
+def parse_pore_activity(acq, sample):
     """duty_time buckets -> % of channel-time per grouped state.
 
-    Reproduces the MinKNOW "Pore activity" chart. The duty_time table is
-    per-CHANNEL: each channel is in exactly one state at any instant, so the
-    per-bucket sum over all states is the total channel-time in that bucket.
-    Sequencing includes adapter time, matching MinKNOW's own grouping.
+    Reproduces the MinKNOW "Pore activity" chart. duty_time is per-CHANNEL:
+    each channel occupies exactly one state at any instant, so the per-bucket
+    sum over all states is the total channel-time in that bucket. Sequencing
+    includes adapter time, matching MinKNOW's own grouping.
     """
-    dt = _find(data, "duty_time")
-    dt = (dt or {}).get("duty_time")
+    holder = _first(acq, "duty_time")
+    dt = (holder or {}).get("duty_time")
     if isinstance(dt, list):
-        dt = dt[0]
+        dt = dt[0] if dt else None
     if not dt:
         return pd.DataFrame()
 
-    mapping, order = _state_groups(data)
+    mapping, order = _state_groups(acq)
     buckets = dt["bucket_ranges"]
     states = dt["channel_states"]
 
-    rows = {}
+    rows, seen = {}, list(order)
     for i, rng in enumerate(buckets):
         start, end = float(rng.get("start", 0)), float(rng["end"])
         totals = {}
         for name, payload in states.items():
             val = float(payload["state_times"][i])
             group = mapping.get(name, "Unclassified")
+            if group not in seen:
+                seen.append(group)
             totals[group] = totals.get(group, 0.0) + val
         bucket_total = sum(totals.values())
         if not bucket_total:
             continue
         midpoint_min = (start + end) / 2.0 / 60.0
         rows[_row_key(sample, midpoint_min)] = {
-            g: totals.get(g, 0.0) / bucket_total * 100.0 for g in order
+            g: totals.get(g, 0.0) / bucket_total * 100.0 for g in seen
         }
 
-    return pd.DataFrame.from_dict(rows, orient="index").reindex(columns=order)
+    return _frame(rows, seen)
 
 
-def parse_pore_scan(data, sample):
+def parse_pore_scan(acq, sample):
     """mux_scan_results -> % of wells per grouped category.
 
     Reproduces the MinKNOW "Pore scan" chart. Mux scan counts are per-WELL and
@@ -109,23 +136,18 @@ def parse_pore_scan(data, sample):
     is a fixed hardware constant. Valid on MinION/PromethION, where the
     per-channel duty_time table only ever sees the selected well.
 
-    Note there is no "sequencing" category here: sequencing halts during a mux
-    scan, so the scan reports what each well IS, not what it is DOING.
+    There is no "sequencing" category here: sequencing halts during a mux scan,
+    so a scan reports what each well IS, not what it is DOING.
     """
-    scans = None
-    for d in _walk(data):
-        if isinstance(d.get("mux_scan_results"), list) and d["mux_scan_results"]:
-            scans = sorted(
-                d["mux_scan_results"],
-                key=lambda r: float(r.get("mux_scan_timestamp", 0)),
-            )
-            break
+    holder = _first(acq, "mux_scan_results")
+    scans = (holder or {}).get("mux_scan_results")
     if not scans:
         return pd.DataFrame()
+    scans = sorted(scans, key=lambda r: float(r.get("mux_scan_timestamp", 0)))
 
-    mapping, order = _scan_groups(data)
+    mapping, order = _scan_groups(acq)
 
-    rows = {}
+    rows, seen = {}, list(order)
     for scan in scans:
         counts = {k: float(v) for k, v in scan.get("counts", {}).items()}
         total_wells = sum(counts.values())
@@ -134,21 +156,25 @@ def parse_pore_scan(data, sample):
         grouped = {}
         for name, val in counts.items():
             g = mapping.get(name, "Other")
+            if g not in seen:
+                seen.append(g)
             grouped[g] = grouped.get(g, 0.0) + val
         minutes = float(scan["mux_scan_timestamp"]) / 60.0
         rows[_row_key(sample, minutes)] = {
-            g: grouped.get(g, 0.0) / total_wells * 100.0 for g in order
+            g: grouped.get(g, 0.0) / total_wells * 100.0 for g in seen
         }
 
-    return pd.DataFrame.from_dict(rows, orient="index").reindex(columns=order)
+    return _frame(rows, seen)
 
 
 def main(report, sample, out):
     with open(report) as f:
         data = json.load(f)
 
-    parse_pore_activity(data, sample).to_csv(out[0], index_label="Sample")
-    parse_pore_scan(data, sample).to_csv(out[1], index_label="Sample")
+    acq = sequencing_acquisition(data)
+
+    parse_pore_activity(acq, sample).to_csv(out[0], index_label="Sample")
+    parse_pore_scan(acq, sample).to_csv(out[1], index_label="Sample")
 
 
 main(
