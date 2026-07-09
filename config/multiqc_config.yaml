@@ -51,9 +51,10 @@ custom_data:
         section_name: 'Pore availability'
         pconfig:
             id: 'ont_pore_activity'
-            title: 'MinKNOW: Available Pores'
-            ylab: 'Available pores (avg per minute)'
+            title: 'MinKNOW: Usable pores (% of total)'
+            ylab: '% of total pores usable (sequencing + available)'
             xlab: 'Experiment Time (minutes)'
+            ymax: 100
     ont_pore_sequencing:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
@@ -63,9 +64,10 @@ custom_data:
         section_name: 'Pore sequencing'
         pconfig:
             id: 'ont_pore_sequencing'
-            title: 'MinKNOW: Pore Currently Sequencing'
-            ylab: 'Number of Pores Currenly Sequencing'
+            title: 'MinKNOW: Sequencing pores (% of total)'
+            ylab: '% of total pores sequencing'
             xlab: 'Experiment Time (minutes)'
+            ymax: 100
     ont_pore_ratio:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'

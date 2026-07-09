@@ -25,6 +25,9 @@ custom_data:
     ont_throughput:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
+        parent_description: >
+            MinKNOW run-level summaries (throughput, pore states, occupancy, and initial pore
+            availability from the first mux scan).
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_throughput.csv'
@@ -45,12 +48,13 @@ custom_data:
         file_format: 'csv'
         plot_type: 'linegraph'
         file_glob: '*_pore_act.csv'
-        section_name: 'Pore activity'
+        section_name: 'Pore availability'
         pconfig:
             id: 'ont_pore_activity'
-            title: 'MinKNOW: Available Pores'
-            ylab: 'Available pores (avg per minute)'
+            title: 'MinKNOW: Usable pores (% of total)'
+            ylab: '% of total pores usable (sequencing + available)'
             xlab: 'Experiment Time (minutes)'
+            ymax: 100
     ont_pore_sequencing:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
@@ -60,9 +64,10 @@ custom_data:
         section_name: 'Pore sequencing'
         pconfig:
             id: 'ont_pore_sequencing'
-            title: 'MinKNOW: Pore Currently Sequencing'
-            ylab: 'Number of Pores Currenly Sequencing'
+            title: 'MinKNOW: Sequencing pores (% of total)'
+            ylab: '% of total pores sequencing'
             xlab: 'Experiment Time (minutes)'
+            ymax: 100
     ont_pore_ratio:
         parent_id: 'custom_content'
         parent_name: 'MinKNOW'
@@ -78,13 +83,21 @@ custom_data:
     samtools_stats_mapq:
         parent_id: 'minimap2'
         parent_name: 'Minimap2'
+        parent_description: >
+            Read-level alignment summaries derived from minimap2 BAM output and
+            <code>samtools stats</code>.
+            <ul>
+            <li><b>Mapping quality</b>: MAPQ distribution from <code>samtools stats</code> MAPQ
+            rows. MAPQ 0 = ambiguous multi-mapper; higher = more unique alignment.</li>
+            <li><b>Mismatches</b>: NM tag distribution from primary alignments only
+            (secondary/supplementary excluded). Buckets: NM0, NM1, NM2, NM3, NM4, NM&gt;=5.</li>
+            <li><b>Insertions / Deletions</b>: Indel-length distributions from
+            <code>samtools stats</code> ID rows.</li>
+            </ul>
         file_format: 'csv'
         plot_type: 'linegraph'
         file_glob: '*_MAPQ.csv'
         section_name: 'Mapping quality'
-        description: >
-            Derived from <code>samtools stats</code> MAPQ rows. X-axis is MAPQ score and Y-axis
-            is the number of primary alignments reported at that MAPQ value.
         pconfig:
             id: 'samtools_stats_mapq'
             title: 'Minimap2: Mapping Quality'
@@ -98,10 +111,6 @@ custom_data:
         plot_type: 'bargraph'
         file_glob: '*_nm_counts.csv'
         section_name: 'Mismatches'
-        description: >
-            NM distribution from BAM tag <code>NM</code> using primary alignments only
-            (secondary/supplementary excluded). Buckets are NM0, NM1, NM2, NM3, NM4, and
-            the last bucket contains reads with NM >= 5.
         pconfig:
             id: 'samtools_stats_nm'
             title: 'Minimap2: Number of Mismatches (NM)'
@@ -113,9 +122,6 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_INS.csv'
         section_name: 'Insertions'
-        description: >
-            Insertion-length distribution from <code>samtools stats</code> ID rows
-            (insertion column). X-axis is insertion length and Y-axis is frequency.
         pconfig:
             id: 'samtools_stats_ins'
             title: 'Minimap2: Insertion distribution'
@@ -128,15 +134,42 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_DEL.csv'
         section_name: 'Deletions'
-        description: >
-            Deletion-length distribution from <code>samtools stats</code> ID rows
-            (deletion column). X-axis is deletion length and Y-axis is frequency.
         pconfig:
             id: 'samtools_stats_del'
             title: 'Minimap2: Deletion distribution'
             ylab: 'Frequency'
             xlab: 'Deletion Length'
+
     # ---------------- representation uniformity + truncation ----------------
+    oligo_uniformity:
+        parent_id: 'oligo_uniformity'
+        parent_name: 'Uniformity'
+        parent_description: >
+            Oligo representation and truncation metrics computed from primary alignments after
+            configured quality filters.
+            <ul>
+            <li><b>Representation uniformity</b>: Gini coefficient, CV, dropout rate, and
+            multimapping fraction computed from per-reference read counts filtered by
+            <code>mapq_min=1</code>, <code>min_width_frac=0.7</code>, <code>max_nm=4</code>
+            (configurable in <code>config/config.yaml</code>).
+            <code>pct_multimapping</code> = share of primary reads below MAPQ floor.</li>
+            <li><b>Lorenz curve</b>: Cumulative read fraction vs. cumulative reference fraction.
+            The diagonal represents perfect uniformity.</li>
+            <li><b>Truncation</b>: Fraction of reads with aligned width &gt;= <code>lfrac_threshold</code>
+            (default 0.95) of the reference length.</li>
+            <li><b>Length-fraction distribution</b>: Per-read histogram of aligned width /
+            reference length.</li>
+            <li><b>Counts</b>: Histogram of the filtered per-reference counts — how many
+            references got each read count, using the same <code>mapq_min</code> /
+            <code>min_width_frac</code> / <code>max_nm</code> filters as above.</li>
+            </ul>
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_uniformity.csv'
+        section_name: 'Representation uniformity'
+        pconfig:
+            id: 'oligo_uniformity'
+            title: 'Uniformity (Gini, CV, dropout)'
     oligo_counts:
         parent_id: 'oligo_uniformity'
         parent_name: 'Uniformity'
@@ -155,22 +188,6 @@ custom_data:
             ylab: 'Frequency'
             xlab: 'Counts'
             xmin: 0
-    oligo_uniformity:
-        parent_id: 'oligo_uniformity'
-        parent_name: 'Uniformity'
-        file_format: 'csv'
-        plot_type: 'table'
-        file_glob: '*_uniformity.csv'
-        section_name: 'Representation uniformity'
-        description: >
-            Calculated on per-reference mapped-read counts after filtering primary alignments
-            by MAPQ, aligned-width fraction, and NM threshold. Current defaults in
-            <code>config/config.yaml</code> are <code>mapq_min=1</code>,
-            <code>min_width_frac=0.7</code>, and <code>max_nm=4</code>.
-            <code>pct_multimapping</code> reports the share of primary reads below MAPQ floor.
-        pconfig:
-            id: 'oligo_uniformity'
-            title: 'Uniformity (Gini, CV, dropout)'
     oligo_lorenz:
         parent_id: 'oligo_uniformity'
         parent_name: 'Uniformity'
@@ -178,9 +195,6 @@ custom_data:
         plot_type: 'linegraph'
         file_glob: '*_lorenz.csv'
         section_name: 'Lorenz curve'
-        description: >
-            Lorenz curve built from the same filtered per-reference counts used for uniformity.
-            Perfectly uniform representation follows the diagonal.
         pconfig:
             id: 'oligo_lorenz'
             title: 'Representation: Lorenz curve (diagonal = perfectly uniform)'
@@ -195,10 +209,6 @@ custom_data:
         plot_type: 'table'
         file_glob: '*_truncation.csv'
         section_name: 'Truncation'
-        description: >
-            Truncation metrics are based on aligned-length fraction
-            (<code>aligned width / reference length</code>). The default truncation threshold
-            is <code>lfrac_threshold=0.95</code> from <code>config/config.yaml</code>.
         pconfig:
             id: 'oligo_truncation'
             title: 'Truncation (aligned length fraction)'
@@ -219,6 +229,8 @@ custom_data:
     ont_read_qc:
         parent_id: 'ont_read_qc'
         parent_name: 'Basecalling'
+        parent_description: >
+            Per-read quality summaries from basecalled uBAM tags and qscore distributions.
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_qc_metrics.csv'
@@ -243,6 +255,8 @@ custom_data:
     codec_trim:
         parent_id: 'codec_decoding'
         parent_name: 'Decoding'
+        parent_description: >
+            Optional codec module outputs for trimming/orientation and decode status.
         file_format: 'csv'
         plot_type: 'table'
         file_glob: '*_cutadapt_stats.csv'
@@ -264,6 +278,8 @@ custom_data:
 sp:
     ont_throughput:
         fn: '*_throughput.csv'
+    ont_initial_pores:
+        fn: '*_initial_pores.csv'
     ont_pore_activity:
         fn: '*_pore_act.csv'
     ont_pore_sequencing:
@@ -278,10 +294,10 @@ sp:
         fn: '*_INS.csv'
     samtools_stats_del:
         fn: '*_DEL.csv'
-    count_seqs_bam:
-        fn: '*_ref_dist.csv'
     oligo_uniformity:
         fn: '*_uniformity.csv'
+    oligo_counts:
+        fn: '*_ref_dist.csv'
     oligo_lorenz:
         fn: '*_lorenz.csv'
     oligo_truncation:
@@ -300,6 +316,8 @@ sp:
 extra_fn_clean_exts:
     - type: 'remove'
       pattern: '_throughput.csv'
+    - type: 'remove'
+      pattern: '_initial_pores.csv'
     - type: 'remove'
       pattern: '_pore_act.csv'
     - type: 'remove'
