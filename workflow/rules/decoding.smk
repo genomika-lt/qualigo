@@ -66,7 +66,7 @@ if config.get("decoding", {}).get("enabled", False):
         output:
             "results/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv",
         params:
-            samples=lambda wildcards: wildcards.experiment_id,
+            samples=lambda wildcards: wildcards.sample_id,
         log:
             "logs/codec_trim_stats_{experiment_id}_{sample_id}.log",
         conda:
@@ -92,7 +92,7 @@ if config.get("decoding", {}).get("enabled", False):
             shell:
                 """
                 set -uo pipefail
-                sample="{wildcards.experiment_id}_{wildcards.sample_id}"
+                sample="{wildcards.sample_id}"
                 mkdir -p {output.decoded}
                 status=no
 

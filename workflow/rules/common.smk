@@ -1,5 +1,6 @@
 import os
 import glob
+import json
 import pandas as pd
 from snakemake.utils import validate
 
@@ -178,3 +179,16 @@ def multiqc_extra_inputs():
         if config["decoding"].get("run_decode", False):
             t += _ezd("results/decoding/{experiment_id}_{sample_id}_decode_status.csv")
     return t
+
+
+def multiqc_sample_rename_clconfig():
+    """MultiQC --cl-config payload that renames each filename-derived
+    '{experiment_id}_{sample_id}' sample name (FastQC, samtools stats, nm_counts)
+    down to just '{sample_id}', matching the custom-content sections."""
+    mapping = {
+        f"{exp}_{sid}": sid
+        for exp, sid in zip(samples["experiment_id"], samples["sample_id"])
+    }
+    return json.dumps(
+        {"sample_names_replace_exact": True, "sample_names_replace": mapping}
+    )

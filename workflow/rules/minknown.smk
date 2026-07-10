@@ -6,8 +6,8 @@ rule throughput:
     log:
         "logs/throughput_{experiment_id}_{sample_id}.log",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
-        id="Experiment Name",
+        samples=lambda wildcards: wildcards.sample_id,
+        id="Sample",
     conda:
         "../envs/pandas.yaml"
     script:
@@ -22,7 +22,7 @@ rule initial_pores:
     log:
         "logs/initial_pores_{experiment_id}_{sample_id}.log",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
+        samples=lambda wildcards: wildcards.sample_id,
     conda:
         "../envs/pandas.yaml"
     script:
@@ -38,7 +38,7 @@ rule minknow_pores:
     log:
         "logs/minknow_pores_{experiment_id}_{sample_id}.log",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
+        samples=lambda wildcards: wildcards.sample_id,
     conda:
         "../envs/pandas.yaml"
     script:

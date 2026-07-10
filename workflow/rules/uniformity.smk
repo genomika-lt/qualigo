@@ -7,7 +7,7 @@ rule uniformity_stats:
         metrics="results/uniformity/{experiment_id}_{sample_id}_uniformity.csv",
         lorenz="results/uniformity/{experiment_id}_{sample_id}_lorenz.csv",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
+        samples=lambda wildcards: wildcards.sample_id,
         mapq_min=config.get("uniformity", {}).get("mapq_min", 1),
         # width filter is optional: null / 0 disables it (truncated reads are
         # then still counted, instead of being turned into apparent dropout)
@@ -28,7 +28,7 @@ rule count_seqs_bam:
     output:
         out="results/uniformity/{experiment_id}_{sample_id}_ref_dist.csv",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
+        samples=lambda wildcards: wildcards.sample_id,
     log:
         "logs/count_sequences_{experiment_id}_{sample_id}.log",
     conda:
@@ -45,7 +45,7 @@ rule truncation_stats:
         metrics="results/uniformity/{experiment_id}_{sample_id}_truncation.csv",
         hist="results/uniformity/{experiment_id}_{sample_id}_lfrac.csv",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
+        samples=lambda wildcards: wildcards.sample_id,
         lfrac_threshold=config.get("truncation", {}).get("lfrac_threshold", 0.95),
         hist_bins=config.get("truncation", {}).get("hist_bins", 60),
     log:

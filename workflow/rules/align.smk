@@ -61,7 +61,7 @@ rule parse_samtools_stats:
     log:
         "logs/parse_stats_{experiment_id}_{sample_id}.log",
     params:
-        samples=lambda wildcards: wildcards.experiment_id,
+        samples=lambda wildcards: wildcards.sample_id,
     conda:
         "../envs/pandas.yaml"
     script:

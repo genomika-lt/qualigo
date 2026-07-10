@@ -60,6 +60,8 @@ rule multiqc:
         config="config/multiqc_config.yaml",
     output:
         "results/qc/multiqc.html",
+    params:
+        rename=multiqc_sample_rename_clconfig(),
     log:
         "logs/multiqc.log",
     conda:
@@ -67,6 +69,7 @@ rule multiqc:
     shell:
         """
         multiqc --force --config {input.config} \
+            --cl-config '{params.rename}' \
             --filename multiqc.html --outdir results/qc \
             results >{log} 2>&1
         """
