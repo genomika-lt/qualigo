@@ -23,6 +23,7 @@ def count_seqs_bam(representation, samples, out):
 
     # convert
     freq_df = pd.DataFrame([freq], index=[samples])
+    freq_df.index.name = "Sample"
 
     # write output
     freq_df.to_csv(out, header=True)
