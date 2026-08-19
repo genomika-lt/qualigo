@@ -9,11 +9,13 @@ rule fastqc:
     conda:
         "../envs/fastqc.yaml"
     threads: 1
+    resources:
+        mem_mb=8000,
     shell:
         """
         outdir=$(dirname {output.zip})
         mkdir -p "$outdir"
-        fastqc --quiet --threads {threads} --outdir "$outdir" {input} >{log} 2>&1
+        fastqc --quiet --memory {resources.mem_mb} --threads {threads} --outdir "$outdir" {input} >{log} 2>&1
         mv "$outdir/{wildcards.experiment_id}_{wildcards.sample_id}_fastqc.html" {output.html}
         """
 
