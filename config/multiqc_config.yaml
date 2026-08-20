@@ -98,7 +98,7 @@ custom_data:
             title: 'Minimap2: Mapping Quality'
             ylab: 'Number of Reads'
             xlab: 'Mapping Quality Score (MAPQ)'
-            yLog: True
+            ylog: True
     samtools_stats_nm:
         parent_id: 'minimap2'
         parent_name: 'Minimap2'

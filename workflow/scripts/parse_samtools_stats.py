@@ -24,40 +24,30 @@ def parse_samtools_stats(inp, samples, out):
 
     mq_df = pd.DataFrame(
         [x.strip().split('\t') for x in mq_lines],
-        columns=["Type", "MAPQ", samples]
-    ).iloc[:, [2]].T
-    
-    in_df = pd.DataFrame(
+        columns=["Type", "MAPQ", "Count"]
+    )
+    id_df = pd.DataFrame(
         [x.strip().split('\t') for x in id_lines],
-        columns=["Type", "Length", samples, "Num_Del"]
-    ).iloc[:, [2]].T
-    
-    dl_df = pd.DataFrame(
-        [x.strip().split('\t') for x in id_lines],
-        columns=["Type", "Length", "Num_Ins", samples]
-    ).iloc[:, [3]].T
-        
+        columns=["Type", "Length", "Num_Ins", "Num_Del"]
+    )
     co_df = pd.DataFrame(
         [x.strip().split('\t') for x in co_lines],
-        columns=["Type", "Range", "Depth", samples]
-    ).iloc[:, [3]].T
+        columns=["Type", "Range", "Depth", "Count"]
+    )
 
-    mq_df.to_csv(
-        out[0],
-        header=False
-    )
-    in_df.to_csv(
-        out[1],
-        header=False
-    )
-    dl_df.to_csv(
-        out[2],
-        header=False
-    )
-    co_df.to_csv(
-        out[3],
-        header=False
-    )
+    # MultiQC linegraph CSV: x-values as the header row, one data row per sample
+    pd.DataFrame(
+        [mq_df["Count"].values], index=[samples], columns=mq_df["MAPQ"].values
+    ).to_csv(out[0], header=True)
+    pd.DataFrame(
+        [id_df["Num_Ins"].values], index=[samples], columns=id_df["Length"].values
+    ).to_csv(out[1], header=True)
+    pd.DataFrame(
+        [id_df["Num_Del"].values], index=[samples], columns=id_df["Length"].values
+    ).to_csv(out[2], header=True)
+    pd.DataFrame(
+        [co_df["Count"].values], index=[samples], columns=co_df["Depth"].values
+    ).to_csv(out[3], header=True)
 
 
 parse_samtools_stats(
