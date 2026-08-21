@@ -21,9 +21,7 @@ def count_seqs_bam(representation, samples, out):
     rang = range(int(ds.min()), int(ds.max()) + 1)
     freq = freq.reindex(rang, fill_value=0)
 
-    # convert
     freq_df = pd.DataFrame([freq], index=[samples])
-    freq_df.index.name = "Sample"
 
     # write output
     freq_df.to_csv(out, header=True)
