@@ -9,6 +9,14 @@ out_dir: results # default value
 # define parameters for a specific rule
 basecalling: False
 
+# dorado options used when basecalling=True.
+dorado:
+  model: sup@v5
+  device: cuda:0
+  min_qscore: 9
+  # batchsize: 128
+  # chunksize: 1000
+
 # path to reference files
 reference: resources/ref.fa
 
@@ -16,43 +24,18 @@ reference: resources/ref.fa
 threads: 4
 memory: 36G
 
-# -------------------------------------------------------------------
-# read QC from basecalled (u)BAM tags  [decision A: "support both"]
-# -------------------------------------------------------------------
-# When basecalling is True, dorado emits an unmapped BAM carrying the
-# per-read qs (mean qscore) and st (start time) tags. These are parsed
-# directly. When basecalling is False (FASTQ ingest), per-read qs/st are
-# not available and this QC is skipped (FastQC + MinKNOW cover it).
 read_qc:
-  qscore_pass: 9        # threshold used to report the fraction of passing reads
+  qscore_pass: 9
 
-# -------------------------------------------------------------------
-# representation uniformity + truncation  [NinjaSeq core, always on]
-# -------------------------------------------------------------------
 uniformity:
-  # MAPQ floor for the per-reference counts. minimap2 gives MAPQ 0 to reads that
-  # map equally well to several references (common in oligo pools); those are
-  # excluded from the counts and reported as `pct_multimapping` instead.
   mapq_min: 1
-  # OPTIONAL width filter: aligned width must be >= this fraction of the
-  # reference length. Leave as `null` (disabled) so that truncated-but-present
-  # reads are still counted; set e.g. 0.90 only if you specifically want to
-  # exclude partial alignments from the representation counts.
-  min_width_frac: null
-  # OPTIONAL max NM (edit distance) to keep a read; null disables.
+  min_width_frac: 0.7
   max_nm: 4
 truncation:
-  lfrac_threshold: 0.95 # reads with aligned_width / ref_length < this are "truncated"
-  hist_bins: 60         # number of bins for the length-fraction distribution
+  lfrac_threshold: 0.95
+  hist_bins: 60
 
-# -------------------------------------------------------------------
-# optional codec / decoding module  [decision C: fully optional]
-# -------------------------------------------------------------------
-# Trims the Twist Rd1 read primer, orients reads, extracts the fixed-length
-# payload, and (optionally) runs the proprietary twist_decoder container.
-# Set enabled: True to switch the module on. The actual decode step
-# (run_decode) additionally requires Docker and a locally built
-# `twist_decoder` image and is off by default.
+# optional codec / decoding module  
 decoding:
   enabled: False
   samples: []                                  # list of sample_id to decode; empty = all samples
