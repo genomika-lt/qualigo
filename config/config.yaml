@@ -39,7 +39,7 @@ truncation:
 decoding:
   enabled: False
   samples: []                                  # list of sample_id to decode; empty = all samples
-  rd1_5p: GTCAGATGTGTATAAGAGACAG               # 5' Rd1 read primer (cutadapt -g)
+  rd1_5p: ATTAAGCGGAGGTTCTTC                  # 5' Rd1 read primer (cutadapt -g)
   payload_len: 151                             # length to keep after trimming (cutadapt --length)
   min_length: 150                              # minimum read length to keep
   quality_cutoff: "8,8"                        # cutadapt --quality-cutoff
