@@ -64,7 +64,8 @@ rule multiqc:
         os.path.join(OUT, "qc/multiqc.html"),
     params:
         rename=multiqc_sample_rename_clconfig(),
-        out_dir=OUT,
+        outdir=lambda w, output: os.path.dirname(output[0]),
+        scandir=lambda w, output: os.path.dirname(os.path.dirname(output[0])),
     log:
         "logs/multiqc.log",
     conda:
@@ -73,6 +74,6 @@ rule multiqc:
         """
         multiqc --force --config {input.config} \
             --cl-config '{params.rename}' \
-            --filename multiqc.html --outdir {params.out_dir}/qc \
-            {params.out_dir} >{log} 2>&1
+            --filename multiqc.html --outdir {params.outdir} \
+            {params.scandir} >{log} 2>&1
         """
