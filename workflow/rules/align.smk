@@ -2,7 +2,7 @@ rule prepare_reference:
     input:
         reference_raw,
     output:
-        fasta="results/reference/ref.fa",
+        fasta=OUT + "/reference/ref.fa",
     log:
         "logs/prepare_reference.log",
     conda:
@@ -14,10 +14,10 @@ rule prepare_reference:
 rule minimap2:
     input:
         target=reference,
-        query="results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+        query=OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
     output:
-        bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
-        bai="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
+        bam=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bai=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
     log:
         "logs/minimap2_{experiment_id}_{sample_id}.log",
     conda:
@@ -35,9 +35,9 @@ rule minimap2:
 
 rule samtools_stats:
     input:
-        bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bam=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
     output:
-        "results/aligned/stats/{experiment_id}_{sample_id}.stats",
+        OUT + "/aligned/stats/{experiment_id}_{sample_id}.stats",
     params:
         extra="",
     log:
@@ -52,12 +52,12 @@ rule samtools_stats:
 
 rule parse_samtools_stats:
     input:
-        "results/aligned/stats/{experiment_id}_{sample_id}.stats",
+        OUT + "/aligned/stats/{experiment_id}_{sample_id}.stats",
     output:
-        "results/aligned/stats/{experiment_id}_{sample_id}_MAPQ.csv",
-        "results/aligned/stats/{experiment_id}_{sample_id}_INS.csv",
-        "results/aligned/stats/{experiment_id}_{sample_id}_DEL.csv",
-        "results/aligned/stats/{experiment_id}_{sample_id}_COV.csv",
+        OUT + "/aligned/stats/{experiment_id}_{sample_id}_MAPQ.csv",
+        OUT + "/aligned/stats/{experiment_id}_{sample_id}_INS.csv",
+        OUT + "/aligned/stats/{experiment_id}_{sample_id}_DEL.csv",
+        OUT + "/aligned/stats/{experiment_id}_{sample_id}_COV.csv",
     log:
         "logs/parse_stats_{experiment_id}_{sample_id}.log",
     params:
@@ -70,10 +70,10 @@ rule parse_samtools_stats:
 
 rule count_mism_bam:
     input:
-        bam="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
-        bai="results/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
+        bam=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bai=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai",
     output:
-        out="results/aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv",
+        out=OUT + "/aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv",
     log:
         "logs/count_mism_{experiment_id}_{sample_id}.log",
     threads: 8

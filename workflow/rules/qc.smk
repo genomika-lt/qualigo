@@ -1,9 +1,9 @@
 rule fastqc:
     input:
-        "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+        OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
     output:
-        html="results/qc/fastqc/{experiment_id}_{sample_id}.html",
-        zip="results/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
+        html=OUT + "/qc/fastqc/{experiment_id}_{sample_id}.html",
+        zip=OUT + "/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
     log:
         "logs/fastqc_{experiment_id}_{sample_id}.log",
     conda:
@@ -23,37 +23,37 @@ rule fastqc:
 rule multiqc:
     input:
         expand(
-            "results/minknow/{experiment_id}_{sample_id}_throughput.csv",
+            OUT + "/minknow/{experiment_id}_{sample_id}_throughput.csv",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/minknow/{experiment_id}_{sample_id}_initial_pores.csv",
+            OUT + "/minknow/{experiment_id}_{sample_id}_initial_pores.csv",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/minknow/{experiment_id}_{sample_id}_pore_activity.csv",
+            OUT + "/minknow/{experiment_id}_{sample_id}_pore_activity.csv",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/minknow/{experiment_id}_{sample_id}_pore_scan.csv",
+            OUT + "/minknow/{experiment_id}_{sample_id}_pore_scan.csv",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
+            OUT + "/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            "results/aligned/stats/{experiment_id}_{sample_id}.stats",
+            OUT + "/aligned/stats/{experiment_id}_{sample_id}.stats",
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
@@ -61,9 +61,10 @@ rule multiqc:
         *multiqc_extra_inputs(),
         config="config/multiqc_config.yaml",
     output:
-        "results/qc/multiqc.html",
+        OUT + "/qc/multiqc.html",
     params:
         rename=multiqc_sample_rename_clconfig(),
+        out_dir=OUT,
     log:
         "logs/multiqc.log",
     conda:
@@ -72,6 +73,6 @@ rule multiqc:
         """
         multiqc --force --config {input.config} \
             --cl-config '{params.rename}' \
-            --filename multiqc.html --outdir results/qc \
-            results >{log} 2>&1
+            --filename multiqc.html --outdir {params.out_dir}/qc \
+            {params.out_dir} >{log} 2>&1
         """

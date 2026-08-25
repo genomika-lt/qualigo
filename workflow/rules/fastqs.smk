@@ -6,7 +6,7 @@ if config["basecalling"]:
         input:
             directory=get_read_directory,
         output:
-            "results/ubam/{experiment_id}_{sample_id}.bam",
+            OUT + "/ubam/{experiment_id}_{sample_id}.bam",
         params:
             model=_dorado.get("model", "sup@v5"),
             min_qscore=_dorado.get("min_qscore", 9),
@@ -42,9 +42,9 @@ if config["basecalling"]:
 
     rule ubam_to_fastq:
         input:
-            "results/ubam/{experiment_id}_{sample_id}.bam",
+            OUT + "/ubam/{experiment_id}_{sample_id}.bam",
         output:
-            "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+            OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
         log:
             "logs/ubam_to_fastq_{experiment_id}_{sample_id}.log",
         conda:
@@ -61,7 +61,7 @@ else:
         input:
             directory=get_read_directory,
         output:
-            "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+            OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
         log:
             "logs/fastqs_{experiment_id}_{sample_id}.log",
         conda:

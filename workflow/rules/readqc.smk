@@ -2,10 +2,10 @@ if config["basecalling"]:
 
     rule read_qc_bam:
         input:
-            "results/ubam/{experiment_id}_{sample_id}.bam",
+            OUT + "/ubam/{experiment_id}_{sample_id}.bam",
         output:
-            metrics="results/readqc/{experiment_id}_{sample_id}_qc_metrics.csv",
-            hist="results/readqc/{experiment_id}_{sample_id}_qs_hist.csv",
+            metrics=OUT + "/readqc/{experiment_id}_{sample_id}_qc_metrics.csv",
+            hist=OUT + "/readqc/{experiment_id}_{sample_id}_qs_hist.csv",
         params:
             samples=lambda wildcards: wildcards.sample_id,
             qscore_pass=config.get("read_qc", {}).get("qscore_pass", 9),

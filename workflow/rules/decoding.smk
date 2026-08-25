@@ -3,11 +3,11 @@ if config.get("decoding", {}).get("enabled", False):
 
     rule codec_trim:
         input:
-            "results/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+            OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
         output:
-            fastq="results/decoding/{experiment_id}_{sample_id}_oriented.fastq.gz",
-            payload="results/decoding/{experiment_id}_{sample_id}_payload.txt",
-            report="results/decoding/{experiment_id}_{sample_id}_cutadapt.txt",
+            fastq=OUT + "/decoding/{experiment_id}_{sample_id}_oriented.fastq.gz",
+            payload=OUT + "/decoding/{experiment_id}_{sample_id}_payload.txt",
+            report=OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt.txt",
         params:
             rd1_5p=_dec.get("rd1_5p", "GTCAGATGTGTATAAGAGACAG"),
             payload_len=_dec.get("payload_len", 151),
@@ -62,9 +62,9 @@ if config.get("decoding", {}).get("enabled", False):
 
     rule codec_trim_stats:
         input:
-            "results/decoding/{experiment_id}_{sample_id}_cutadapt.txt",
+            OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt.txt",
         output:
-            "results/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv",
+            OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv",
         params:
             samples=lambda wildcards: wildcards.sample_id,
         log:
@@ -78,12 +78,12 @@ if config.get("decoding", {}).get("enabled", False):
 
         rule codec_decode:
             input:
-                "results/decoding/{experiment_id}_{sample_id}_payload.txt",
+                OUT + "/decoding/{experiment_id}_{sample_id}_payload.txt",
             output:
                 decoded=directory(
-                    "results/decoding/{experiment_id}_{sample_id}_decoded"
+                    OUT + "/decoding/{experiment_id}_{sample_id}_decoded"
                 ),
-                status="results/decoding/{experiment_id}_{sample_id}_decode_status.csv",
+                status=OUT + "/decoding/{experiment_id}_{sample_id}_decode_status.csv",
             params:
                 image=_dec.get("twist_decoder_image", "twist_decoder"),
                 subdir=_dec.get("decoded_subdir", "DS15"),
