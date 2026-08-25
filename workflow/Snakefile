@@ -18,88 +18,90 @@ rule all:
     input:
         # ----- MinKNOW -----
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_throughput.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_throughput.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_initial_pores.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_initial_pores.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_pore_activity.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_pore_activity.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_pore_scan.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_pore_scan.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         # ----- reads -----
         expand(
-            OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+            os.path.join(OUT, "fastqs/{experiment_id}_{sample_id}.fastq.gz"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         # ----- FastQC -----
         expand(
-            OUT + "/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
+            os.path.join(OUT, "qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/qc/fastqc/{experiment_id}_{sample_id}.html",
+            os.path.join(OUT, "qc/fastqc/{experiment_id}_{sample_id}.html"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         # ----- alignment -----
         expand(
-            OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+            os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}.stats",
+            os.path.join(OUT, "aligned/stats/{experiment_id}_{sample_id}.stats"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}_MAPQ.csv",
+            os.path.join(OUT, "aligned/stats/{experiment_id}_{sample_id}_MAPQ.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}_INS.csv",
+            os.path.join(OUT, "aligned/stats/{experiment_id}_{sample_id}_INS.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}_DEL.csv",
+            os.path.join(OUT, "aligned/stats/{experiment_id}_{sample_id}_DEL.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}_COV.csv",
+            os.path.join(OUT, "aligned/stats/{experiment_id}_{sample_id}_COV.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv",
+            os.path.join(
+                OUT, "aligned/stats/{experiment_id}_{sample_id}_nm_counts.csv"
+            ),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
@@ -111,4 +113,4 @@ rule all:
         # ----- optional codec / decoding module -----
         *decoding_targets(),
         # ----- aggregated report -----
-        OUT + "/qc/multiqc.html",
+        os.path.join(OUT, "qc/multiqc.html"),

@@ -1,11 +1,15 @@
 rule uniformity_stats:
     input:
-        bam=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bam=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
         ref=reference,
     output:
-        representation=OUT + "/uniformity/{experiment_id}_{sample_id}_representation.csv",
-        metrics=OUT + "/uniformity/{experiment_id}_{sample_id}_uniformity.csv",
-        lorenz=OUT + "/uniformity/{experiment_id}_{sample_id}_lorenz.csv",
+        representation=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_representation.csv"
+        ),
+        metrics=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_uniformity.csv"
+        ),
+        lorenz=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_lorenz.csv"),
     params:
         samples=lambda wildcards: wildcards.sample_id,
         mapq_min=config.get("uniformity", {}).get("mapq_min", 1),
@@ -24,9 +28,11 @@ rule uniformity_stats:
 
 rule count_seqs_bam:
     input:
-        representation=OUT + "/uniformity/{experiment_id}_{sample_id}_representation.csv",
+        representation=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_representation.csv"
+        ),
     output:
-        out=OUT + "/uniformity/{experiment_id}_{sample_id}_ref_dist.csv",
+        out=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_ref_dist.csv"),
     params:
         samples=lambda wildcards: wildcards.sample_id,
     log:
@@ -39,11 +45,13 @@ rule count_seqs_bam:
 
 rule truncation_stats:
     input:
-        bam=OUT + "/aligned/{experiment_id}_{sample_id}_aln.sorted.bam",
+        bam=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
         ref=reference,
     output:
-        metrics=OUT + "/uniformity/{experiment_id}_{sample_id}_truncation.csv",
-        hist=OUT + "/uniformity/{experiment_id}_{sample_id}_lfrac.csv",
+        metrics=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_truncation.csv"
+        ),
+        hist=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_lfrac.csv"),
     params:
         samples=lambda wildcards: wildcards.sample_id,
         lfrac_threshold=config.get("truncation", {}).get("lfrac_threshold", 0.95),

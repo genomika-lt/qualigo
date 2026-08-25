@@ -1,9 +1,9 @@
 rule fastqc:
     input:
-        OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+        os.path.join(OUT, "fastqs/{experiment_id}_{sample_id}.fastq.gz"),
     output:
-        html=OUT + "/qc/fastqc/{experiment_id}_{sample_id}.html",
-        zip=OUT + "/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
+        html=os.path.join(OUT, "qc/fastqc/{experiment_id}_{sample_id}.html"),
+        zip=os.path.join(OUT, "qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip"),
     log:
         "logs/fastqc_{experiment_id}_{sample_id}.log",
     conda:
@@ -23,37 +23,37 @@ rule fastqc:
 rule multiqc:
     input:
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_throughput.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_throughput.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_initial_pores.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_initial_pores.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_pore_activity.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_pore_activity.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/minknow/{experiment_id}_{sample_id}_pore_scan.csv",
+            os.path.join(OUT, "minknow/{experiment_id}_{sample_id}_pore_scan.csv"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip",
+            os.path.join(OUT, "qc/fastqc/{experiment_id}_{sample_id}_fastqc.zip"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
         ),
         expand(
-            OUT + "/aligned/stats/{experiment_id}_{sample_id}.stats",
+            os.path.join(OUT, "aligned/stats/{experiment_id}_{sample_id}.stats"),
             zip,
             experiment_id=samples["experiment_id"],
             sample_id=samples["sample_id"],
@@ -61,7 +61,7 @@ rule multiqc:
         *multiqc_extra_inputs(),
         config="config/multiqc_config.yaml",
     output:
-        OUT + "/qc/multiqc.html",
+        os.path.join(OUT, "qc/multiqc.html"),
     params:
         rename=multiqc_sample_rename_clconfig(),
         out_dir=OUT,

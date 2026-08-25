@@ -33,7 +33,7 @@ def _resolve_experiments_path(path):
 OUT = config["out_dir"]
 
 reference_raw = _resolve_path(config["reference"])
-reference = OUT + "/reference/ref.fa"
+reference = os.path.join(OUT, "reference/ref.fa")
 
 samples = pd.read_csv(
     _resolve_experiments_path(config["experiments"]),
@@ -123,12 +123,14 @@ def _ez(pattern):
 def uniformity_targets():
     """Representation uniformity (Gini/Lorenz) + truncation. Always produced."""
     t = []
-    t += _ez(OUT + "/uniformity/{experiment_id}_{sample_id}_representation.csv")
-    t += _ez(OUT + "/uniformity/{experiment_id}_{sample_id}_uniformity.csv")
-    t += _ez(OUT + "/uniformity/{experiment_id}_{sample_id}_lorenz.csv")
-    t += _ez(OUT + "/uniformity/{experiment_id}_{sample_id}_truncation.csv")
-    t += _ez(OUT + "/uniformity/{experiment_id}_{sample_id}_lfrac.csv")
-    t += _ez(OUT + "/uniformity/{experiment_id}_{sample_id}_ref_dist.csv")
+    t += _ez(
+        os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_representation.csv")
+    )
+    t += _ez(os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_uniformity.csv"))
+    t += _ez(os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_lorenz.csv"))
+    t += _ez(os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_truncation.csv"))
+    t += _ez(os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_lfrac.csv"))
+    t += _ez(os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_ref_dist.csv"))
     return t
 
 
@@ -137,8 +139,8 @@ def readqc_targets():
     if not config.get("basecalling", False):
         return []
     t = []
-    t += _ez(OUT + "/readqc/{experiment_id}_{sample_id}_qc_metrics.csv")
-    t += _ez(OUT + "/readqc/{experiment_id}_{sample_id}_qs_hist.csv")
+    t += _ez(os.path.join(OUT, "readqc/{experiment_id}_{sample_id}_qc_metrics.csv"))
+    t += _ez(os.path.join(OUT, "readqc/{experiment_id}_{sample_id}_qs_hist.csv"))
     return t
 
 
@@ -165,11 +167,15 @@ def decoding_targets():
     if not config.get("decoding", {}).get("enabled", False):
         return []
     t = []
-    t += _ezd(OUT + "/decoding/{experiment_id}_{sample_id}_payload.txt")
-    t += _ezd(OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+    t += _ezd(os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"))
+    t += _ezd(
+        os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+    )
     if config["decoding"].get("run_decode", False):
-        t += _ezd(OUT + "/decoding/{experiment_id}_{sample_id}_decoded")
-        t += _ezd(OUT + "/decoding/{experiment_id}_{sample_id}_decode_status.csv")
+        t += _ezd(os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_decoded"))
+        t += _ezd(
+            os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv")
+        )
     return t
 
 
@@ -177,9 +183,15 @@ def multiqc_extra_inputs():
     """Extra CSVs (beyond the original qualigo set) fed into MultiQC."""
     t = uniformity_targets() + readqc_targets()
     if config.get("decoding", {}).get("enabled", False):
-        t += _ezd(OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+        t += _ezd(
+            os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+        )
         if config["decoding"].get("run_decode", False):
-            t += _ezd(OUT + "/decoding/{experiment_id}_{sample_id}_decode_status.csv")
+            t += _ezd(
+                os.path.join(
+                    OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
+                )
+            )
     return t
 
 

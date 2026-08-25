@@ -3,11 +3,17 @@ if config.get("decoding", {}).get("enabled", False):
 
     rule codec_trim:
         input:
-            OUT + "/fastqs/{experiment_id}_{sample_id}.fastq.gz",
+            os.path.join(OUT, "fastqs/{experiment_id}_{sample_id}.fastq.gz"),
         output:
-            fastq=OUT + "/decoding/{experiment_id}_{sample_id}_oriented.fastq.gz",
-            payload=OUT + "/decoding/{experiment_id}_{sample_id}_payload.txt",
-            report=OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt.txt",
+            fastq=os.path.join(
+                OUT, "decoding/{experiment_id}_{sample_id}_oriented.fastq.gz"
+            ),
+            payload=os.path.join(
+                OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"
+            ),
+            report=os.path.join(
+                OUT, "decoding/{experiment_id}_{sample_id}_cutadapt.txt"
+            ),
         params:
             rd1_5p=_dec.get("rd1_5p", "GTCAGATGTGTATAAGAGACAG"),
             payload_len=_dec.get("payload_len", 151),
@@ -62,9 +68,9 @@ if config.get("decoding", {}).get("enabled", False):
 
     rule codec_trim_stats:
         input:
-            OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt.txt",
+            os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt.txt"),
         output:
-            OUT + "/decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv",
+            os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv"),
         params:
             samples=lambda wildcards: wildcards.sample_id,
         log:
@@ -78,12 +84,14 @@ if config.get("decoding", {}).get("enabled", False):
 
         rule codec_decode:
             input:
-                OUT + "/decoding/{experiment_id}_{sample_id}_payload.txt",
+                os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"),
             output:
                 decoded=directory(
-                    OUT + "/decoding/{experiment_id}_{sample_id}_decoded"
+                    os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_decoded")
                 ),
-                status=OUT + "/decoding/{experiment_id}_{sample_id}_decode_status.csv",
+                status=os.path.join(
+                    OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
+                ),
             params:
                 image=_dec.get("twist_decoder_image", "twist_decoder"),
                 subdir=_dec.get("decoded_subdir", "DS15"),
