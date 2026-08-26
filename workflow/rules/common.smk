@@ -148,7 +148,7 @@ def cycle_profile_targets():
     ):
         t += _ez(
             os.path.join(
-                OUT, "uniformity/{experiment_id}_{sample_id}_" + suffix + ".csv"
+                OUT, f"uniformity/{{experiment_id}}_{{sample_id}}_{suffix}.csv"
             )
         )
     return t
