@@ -134,6 +134,22 @@ def uniformity_targets():
     return t
 
 
+def cycle_profile_targets():
+    """Per-position synthesis-cycle meta-profile across the oligo pool."""
+    t = []
+    for suffix in (
+        "cycle_metrics",
+        "cycle_depth",
+        "cycle_yield",
+        "cycle_mismatch",
+        "cycle_del",
+        "cycle_ins",
+        "cycle_termini",
+    ):
+        t += _ez(os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_" + suffix + ".csv"))
+    return t
+
+
 def readqc_targets():
     """Per-read qs/st QC from the basecalled uBAM. Only when basecalling=True."""
     if not config.get("basecalling", False):
@@ -181,7 +197,7 @@ def decoding_targets():
 
 def multiqc_extra_inputs():
     """Extra CSVs (beyond the original qualigo set) fed into MultiQC."""
-    t = uniformity_targets() + readqc_targets()
+    t = uniformity_targets() + cycle_profile_targets() + readqc_targets()
     if config.get("decoding", {}).get("enabled", False):
         t += _ezd(
             os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")

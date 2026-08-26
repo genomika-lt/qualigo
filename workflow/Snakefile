@@ -108,6 +108,8 @@ rule all:
         ),
         # ----- representation uniformity + truncation -----
         *uniformity_targets(),
+        # ----- per-position synthesis-cycle profile -----
+        *cycle_profile_targets(),
         # ----- per-read qs/st QC (only when basecalling) -----
         *readqc_targets(),
         # ----- optional codec / decoding module -----

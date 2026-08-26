@@ -220,6 +220,108 @@ custom_data:
             ylab: 'Number of reads'
             xlab: 'Aligned width / reference length'
 
+    # ---------------- per-position synthesis-cycle meta-profile -------------
+    oligo_cycle_metrics:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        parent_description: >
+            Per-position meta-profile aggregated across all pool references and mapped onto
+            synthesis cycles (standard 3'->5' phosphoramidite: reference position L is cycle 1).
+            Each reference is normalised to its own maximum depth before summing, so abundant
+            sequences do not dominate the profile.
+            <ul>
+            <li><b>Summary</b>: per-sample scalar metrics including inferred oligo length, median
+            apparent stepwise yield, mean error rates, and counts of flagged outlier cycles
+            (robust MAD z-score).</li>
+            <li><b>Depth</b>: normalised aligned depth vs. synthesis cycle (deletions counted as
+            covered).</li>
+            <li><b>Apparent stepwise yield</b>: stepwise survival <code>depth[p]/depth[p+1]</code>
+            in synthesis order; local dips indicate truncation-prone cycles.</li>
+            <li><b>Mismatch / Deletion / Insertion rate</b>: per-base error rates by cycle,
+            computed from <code>=/X/D/I</code> CIGAR operations (requires minimap2 <code>--eqx</code>).</li>
+            <li><b>5'-termini pile-up</b>: normalised count of alignments whose aligned block
+            starts at each cycle; spikes flag preferential truncation points.</li>
+            </ul>
+        file_format: 'csv'
+        plot_type: 'table'
+        file_glob: '*_cycle_metrics.csv'
+        section_name: 'Summary'
+        pconfig:
+            id: 'oligo_cycle_metrics'
+            title: 'Synthesis cycle: summary metrics'
+    oligo_cycle_depth:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_cycle_depth.csv'
+        section_name: 'Depth'
+        pconfig:
+            id: 'oligo_cycle_depth'
+            title: 'Synthesis cycle: normalised depth'
+            ylab: 'Normalised depth'
+            xlab: 'Synthesis cycle'
+    oligo_cycle_yield:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_cycle_yield.csv'
+        section_name: 'Apparent stepwise yield'
+        pconfig:
+            id: 'oligo_cycle_yield'
+            title: 'Synthesis cycle: apparent stepwise yield'
+            ylab: 'depth[p] / depth[p+1]'
+            xlab: 'Synthesis cycle'
+    oligo_cycle_mismatch:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_cycle_mismatch.csv'
+        section_name: 'Mismatch rate'
+        pconfig:
+            id: 'oligo_cycle_mismatch'
+            title: 'Synthesis cycle: mismatch rate'
+            ylab: 'Mismatch rate'
+            xlab: 'Synthesis cycle'
+    oligo_cycle_del:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_cycle_del.csv'
+        section_name: 'Deletion rate'
+        pconfig:
+            id: 'oligo_cycle_del'
+            title: 'Synthesis cycle: deletion rate'
+            ylab: 'Deletion rate'
+            xlab: 'Synthesis cycle'
+    oligo_cycle_ins:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_cycle_ins.csv'
+        section_name: 'Insertion rate'
+        pconfig:
+            id: 'oligo_cycle_ins'
+            title: 'Synthesis cycle: insertion rate'
+            ylab: 'Insertion rate'
+            xlab: 'Synthesis cycle'
+    oligo_cycle_termini:
+        parent_id: 'oligo_cycle'
+        parent_name: 'Synthesis cycle'
+        file_format: 'csv'
+        plot_type: 'linegraph'
+        file_glob: '*_cycle_termini.csv'
+        section_name: "5'-termini pile-up"
+        pconfig:
+            id: 'oligo_cycle_termini'
+            title: "Synthesis cycle: 5'-termini pile-up (alignment starts)"
+            ylab: 'Normalised alignment starts'
+            xlab: 'Synthesis cycle'
+
     # ---------------- per-read qs/st QC (basecalling path) ------------------
     ont_read_qc:
         parent_id: 'ont_read_qc'
@@ -297,6 +399,20 @@ sp:
         fn: '*_truncation.csv'
     oligo_lfrac:
         fn: '*_lfrac.csv'
+    oligo_cycle_metrics:
+        fn: '*_cycle_metrics.csv'
+    oligo_cycle_depth:
+        fn: '*_cycle_depth.csv'
+    oligo_cycle_yield:
+        fn: '*_cycle_yield.csv'
+    oligo_cycle_mismatch:
+        fn: '*_cycle_mismatch.csv'
+    oligo_cycle_del:
+        fn: '*_cycle_del.csv'
+    oligo_cycle_ins:
+        fn: '*_cycle_ins.csv'
+    oligo_cycle_termini:
+        fn: '*_cycle_termini.csv'
     ont_read_qc:
         fn: '*_qc_metrics.csv'
     ont_qs_hist:
@@ -333,6 +449,20 @@ extra_fn_clean_exts:
       pattern: '_truncation.csv'
     - type: 'remove'
       pattern: '_lfrac.csv'
+    - type: 'remove'
+      pattern: '_cycle_metrics.csv'
+    - type: 'remove'
+      pattern: '_cycle_depth.csv'
+    - type: 'remove'
+      pattern: '_cycle_yield.csv'
+    - type: 'remove'
+      pattern: '_cycle_mismatch.csv'
+    - type: 'remove'
+      pattern: '_cycle_del.csv'
+    - type: 'remove'
+      pattern: '_cycle_ins.csv'
+    - type: 'remove'
+      pattern: '_cycle_termini.csv'
     - type: 'remove'
       pattern: '_qc_metrics.csv'
     - type: 'remove'

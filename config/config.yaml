@@ -35,6 +35,17 @@ truncation:
   lfrac_threshold: 0.95
   hist_bins: 60
 
+# per-position synthesis-cycle meta-profile (oligo_cycle_profile.py)
+# the designed oligo length is inferred from the reference FASTA (modal length)
+cycle:
+  synthesis: 3to5              # 3to5 = standard phosphoramidite (ref position L = cycle 1)
+  min_aln: 20                  # ignore alignments with fewer aligned ref bases
+  min_mapq: 0                  # keep 0 for oligo pools (MAPQ is meaningless for similar refs)
+  per_ref_normalise: True      # normalise each reference before summing the meta-profile
+  min_reads_per_ref: 1         # skip references with fewer alignments than this
+  include_secondary: False     # off to avoid double-counting
+  exclude_supplementary: False # supplementary alignments carry real oligo copies
+
 # optional codec / decoding module  
 decoding:
   enabled: False
