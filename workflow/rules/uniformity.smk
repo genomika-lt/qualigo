@@ -70,14 +70,30 @@ rule oligo_cycle_profile:
         bam=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
         ref=reference,
     output:
-        metrics=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_metrics.csv"),
-        depth=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_depth.csv"),
-        survival=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_yield.csv"),
-        mismatch=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_mismatch.csv"),
-        deletion=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_del.csv"),
-        insertion=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_ins.csv"),
-        termini=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_termini.csv"),
-        positions=os.path.join(OUT, "uniformity/{experiment_id}_{sample_id}_cycle_positions.tsv"),
+        metrics=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_metrics.csv"
+        ),
+        depth=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_depth.csv"
+        ),
+        survival=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_yield.csv"
+        ),
+        mismatch=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_mismatch.csv"
+        ),
+        deletion=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_del.csv"
+        ),
+        insertion=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_ins.csv"
+        ),
+        termini=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_termini.csv"
+        ),
+        positions=os.path.join(
+            OUT, "uniformity/{experiment_id}_{sample_id}_cycle_positions.tsv"
+        ),
     params:
         samples=lambda wildcards: wildcards.sample_id,
         synthesis=config.get("cycle", {}).get("synthesis", "3to5"),
@@ -86,7 +102,9 @@ rule oligo_cycle_profile:
         per_ref_normalise=config.get("cycle", {}).get("per_ref_normalise", True),
         min_reads_per_ref=config.get("cycle", {}).get("min_reads_per_ref", 1),
         include_secondary=config.get("cycle", {}).get("include_secondary", False),
-        exclude_supplementary=config.get("cycle", {}).get("exclude_supplementary", False),
+        exclude_supplementary=config.get("cycle", {}).get(
+            "exclude_supplementary", False
+        ),
     log:
         "logs/cycle_profile_{experiment_id}_{sample_id}.log",
     threads: 4
