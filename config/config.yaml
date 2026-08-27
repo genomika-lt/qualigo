@@ -77,6 +77,7 @@ decoding:
   # docker load -i codec_v2.tar
   codec_v2:
     image: codec_v2                            # name of the locally imported Docker image
+    platform: linux/arm64                      # docker --platform (image arch; needs matching binfmt emulation). "" = host default
     # trimming: linked 5'...3' adapter (cutadapt -g); prefix ^ to anchor the 5' end
     adapter: TCTAAGTATCGTACTCGC...CACCTGAATTACCCTAGA
     action: retain                             # cutadapt --action (trim | retain)

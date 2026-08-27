@@ -182,6 +182,11 @@ if config.get("decoding", {}).get("enabled", False):
                     ),
                 params:
                     image=_cv2.get("image", "codec_v2"),
+                    platform_flag=(
+                        f"--platform {_cv2.get('platform')}"
+                        if _cv2.get("platform")
+                        else ""
+                    ),
                     consensus1_f=_cv2.get("consensus1_f", 3),
                     consensus1_p=_cv2.get("consensus1_p", 6),
                     consensus2_f=_cv2.get("consensus2_f", 4),
@@ -208,6 +213,7 @@ if config.get("decoding", {}).get("enabled", False):
                         cp {input} "$workdir/processed_sequences.txt"
                         if docker run --rm \
                                 --user "$(id -u):$(id -g)" \
+                                {params.platform_flag} \
                                 --entrypoint python \
                                 -v "$workdir":/data \
                                 {params.image} \
@@ -216,6 +222,7 @@ if config.get("decoding", {}).get("enabled", False):
                                 > {log} 2>&1 \
                            && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
+                                {params.platform_flag} \
                                 --entrypoint python \
                                 -v "$workdir":/data \
                                 {params.image} \
@@ -224,6 +231,7 @@ if config.get("decoding", {}).get("enabled", False):
                                 >> {log} 2>&1 \
                            && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
+                                {params.platform_flag} \
                                 --entrypoint python \
                                 -v "$workdir":/data \
                                 {params.image} \
