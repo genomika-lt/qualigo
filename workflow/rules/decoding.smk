@@ -6,11 +6,18 @@ if config.get("decoding", {}).get("enabled", False):
     _decoder = _dec.get("decoder", "twist_decoder")
     _sel = _dec.get(_decoder, {}) or {}
 
+    # Decoders that consume the fastq directly and need no cutadapt trimming.
+    _NO_TRIM_DECODERS = {"rrs_codec"}
+
+    _needs_trim = _decoder not in _NO_TRIM_DECODERS
+
     _max_length = int(_sel.get("max_length", 0) or 0)
     _length = int(_sel.get("length", 0) or 0)
     _maxlen_flag = f"--maximum-length {_max_length}" if _max_length > 0 else ""
     _length_flag = f"--length {_length}" if _length > 0 else ""
     _revcomp_flag = "--revcomp" if _dec.get("revcomp", True) else ""
+
+if config.get("decoding", {}).get("enabled", False) and _needs_trim:
 
     rule codec_trim:
         input:
@@ -95,6 +102,9 @@ if config.get("decoding", {}).get("enabled", False):
             "../envs/pandas.yaml"
         script:
             "../scripts/parse_cutadapt_report.py"
+
+
+if config.get("decoding", {}).get("enabled", False):
 
     if _dec.get("run_decode", False):
         if _decoder == "twist_decoder":
@@ -237,7 +247,80 @@ if config.get("decoding", {}).get("enabled", False):
                     echo "decode status for $sample: $status" >> {log}
                     """
 
+        elif _decoder == "rrs_codec":
+            _rrs = _dec.get("rrs_codec", {}) or {}
+
+            rule codec_decode:
+                input:
+                    os.path.join(OUT, "fastqs/{experiment_id}_{sample_id}.fastq.gz"),
+                output:
+                    decoded=directory(
+                        os.path.join(
+                            OUT, "decoding/{experiment_id}_{sample_id}_decoded"
+                        )
+                    ),
+                    status=os.path.join(
+                        OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
+                    ),
+                params:
+                    image=_rrs.get("image", "rrs-codec"),
+                    design=_rrs.get("design", "resources/oligos.design.json"),
+                    vote=_rrs.get("vote", 1),
+                    beam=_rrs.get("beam", 64),
+                log:
+                    "logs/codec_decode_{experiment_id}_{sample_id}.log",
+                threads: config.get("threads", 4)
+                shell:
+                    """
+                    set -uo pipefail
+                    sample="{wildcards.sample_id}"
+                    mkdir -p {output.decoded}
+                    status=no
+
+                    if ! command -v docker >/dev/null 2>&1; then
+                        echo "ERROR: docker not found on PATH; cannot run rrs_codec." > {log}
+                    elif [ ! -s "{params.design}" ]; then
+                        echo "ERROR: design JSON not found: {params.design}" > {log}
+                    else
+                        workdir=$(mktemp -d)
+                        cp {input} "$workdir/reads.fastq.gz"
+                        cp "{params.design}" "$workdir/oligos.design.json"
+                        if docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                rrs-tables /data/oligos.design.json --out /data/tables.txt \
+                                > {log} 2>&1 \
+                           && docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                beam_search /data/reads.fastq.gz /data/recovered.txt /data/tables.txt \
+                                --vote {params.vote} --beam {params.beam} --threads {threads} \
+                                >> {log} 2>&1 \
+                           && docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                rrs-decode /data/recovered.txt \
+                                --design /data/oligos.design.json --out /data/recovered.zip \
+                                >> {log} 2>&1; then
+                            cp "$workdir/tables.txt" "{output.decoded}/" 2>/dev/null || true
+                            cp "$workdir/recovered.txt" "{output.decoded}/" 2>/dev/null || true
+                            cp "$workdir/recovered.zip" "{output.decoded}/" 2>/dev/null || true
+                            if [ -s "{output.decoded}/recovered.zip" ]; then
+                                status=yes
+                            fi
+                        fi
+                        rm -rf "$workdir" || true
+                    fi
+
+                    printf 'Sample,Decoded\n%s,%s\n' "$sample" "$status" > {output.status}
+                    echo "decode status for $sample: $status" >> {log}
+                    """
+
         else:
             raise ValueError(
-                f"Unknown decoding.decoder {_decoder!r}; expected 'twist_decoder' or 'codec_v2'."
+                f"Unknown decoding.decoder {_decoder!r}; expected "
+                "'twist_decoder', 'codec_v2', or 'rrs_codec'."
             )

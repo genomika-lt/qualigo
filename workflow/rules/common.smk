@@ -172,6 +172,13 @@ def decoding_samples_df():
     return samples
 
 
+def _decoding_needs_trim():
+    """True when the selected decoder consumes trimmed payloads rather than the
+    raw fastq (rrs_codec takes the fastq directly and needs no cutadapt trim)."""
+    dec = config.get("decoding", {})
+    return dec.get("decoder", "twist_decoder") not in {"rrs_codec"}
+
+
 def _ezd(pattern):
     d = decoding_samples_df()
     return expand(
@@ -187,10 +194,11 @@ def decoding_targets():
     if not config.get("decoding", {}).get("enabled", False):
         return []
     t = []
-    t += _ezd(os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"))
-    t += _ezd(
-        os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
-    )
+    if _decoding_needs_trim():
+        t += _ezd(os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"))
+        t += _ezd(
+            os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
+        )
     if config["decoding"].get("run_decode", False):
         t += _ezd(os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_decoded"))
         t += _ezd(
@@ -203,9 +211,12 @@ def multiqc_extra_inputs():
     """Extra CSVs (beyond the original qualigo set) fed into MultiQC."""
     t = uniformity_targets() + cycle_profile_targets() + readqc_targets()
     if config.get("decoding", {}).get("enabled", False):
-        t += _ezd(
-            os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv")
-        )
+        if _decoding_needs_trim():
+            t += _ezd(
+                os.path.join(
+                    OUT, "decoding/{experiment_id}_{sample_id}_cutadapt_stats.csv"
+                )
+            )
         if config["decoding"].get("run_decode", False):
             t += _ezd(
                 os.path.join(

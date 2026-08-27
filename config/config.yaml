@@ -50,7 +50,7 @@ cycle:
 decoding:
   enabled: False
   samples: []                                  # list of sample_id to decode; empty = all samples
-  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | codec_v2
+  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | codec_v2 | rrs_codec
   run_decode: False                            # run the selected decoder's Docker pipeline
 
   # ----- shared cutadapt / seqkit options (both decoders) -----
@@ -93,3 +93,11 @@ decoding:
     nblock: 2                                  # decode --nblock
     Nmin: 7                                    # decode --Nmin
     parity: 1                                  # decode --parity
+
+  # ----- rrs_codec options (used only when decoder == rrs_codec) -----
+  # docker load -i rrs_codec.tar
+  rrs_codec:
+    image: rrs-codec                           # name of the locally imported Docker image
+    design: resources/oligos.design.json       # path to the oligo design JSON (rrs-tables/rrs-decode --design)
+    vote: 1                                     # beam_search --vote
+    beam: 64                                    # beam_search --beam
