@@ -50,14 +50,46 @@ cycle:
 decoding:
   enabled: False
   samples: []                                  # list of sample_id to decode; empty = all samples
-  rd1_5p: ATTAAGCGGAGGTTCTTC                   # 5' Rd1 read primer (cutadapt -g)
-  payload_len: 151                             # length to keep after trimming (cutadapt --length)
-  min_length: 150                              # minimum read length to keep
+  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | codec_v2
+  run_decode: False                            # run the selected decoder's Docker pipeline
+
+  # ----- shared cutadapt / seqkit options (both decoders) -----
   quality_cutoff: "8,8"                        # cutadapt --quality-cutoff
-  error_rate: 0.25                             # cutadapt --error-rate
+  error_rate: 0.25                             # cutadapt --error-rate (>=1 = absolute error count)
   overlap: 12                                  # cutadapt --overlap
   max_aer: 0.1                                 # cutadapt --max-aer
   sample_n: 450000                             # downsample to N reads before decoding (0 = keep all)
-  run_decode: False                            # run the twist_decoder Docker pipeline
-  twist_decoder_image: twist_decoder           # name of the locally imported Docker image
-  decoded_subdir: DS15                         # dataset subdir copied out of the container
+  revcomp: True                                # cutadapt --revcomp (search both strands)
+
+  # ----- twist_decoder options (used only when decoder == twist_decoder) -----
+  # docker load -i twist_decoder.tar
+  twist_decoder:
+    image: twist_decoder                       # name of the locally imported Docker image
+    decoded_subdir: DS15                       # dataset subdir copied out of the container
+    # trimming: linked 5'...3' adapter (cutadapt -g); prefix ^ to anchor the 5' end
+    adapter: ^GTCAGATGTGTATAAGAGACAG...CGTGTGCTCTTCCGATCT
+    action: trim                               # cutadapt --action (trim | retain)
+    min_length: 150                            # cutadapt --minimum-length (-m)
+    max_length: 0                              # cutadapt --maximum-length (-M, 0 = no cap)
+    length: 151                                # cutadapt --length hard truncation (0 = off)
+
+  # ----- codec_v2 options (used only when decoder == codec_v2) -----
+  # docker load -i codec_v2.tar
+  codec_v2:
+    image: codec_v2                            # name of the locally imported Docker image
+    # trimming: linked 5'...3' adapter (cutadapt -g); prefix ^ to anchor the 5' end
+    adapter: TCTAAGTATCGTACTCGC...CACCTGAATTACCCTAGA
+    action: retain                             # cutadapt --action (trim | retain)
+    min_length: 107                            # cutadapt --minimum-length (-m)
+    max_length: 127                            # cutadapt --maximum-length (-M, 0 = no cap)
+    length: 0                                  # cutadapt --length hard truncation (0 = off)
+    consensus1_f: 3                            # first consensus round: -f
+    consensus1_p: 6                            # first consensus round: -p (processes)
+    consensus2_f: 4                            # second consensus round: -f
+    consensus2_p: 4                            # second consensus round: -p (processes)
+    dnecso: 28088                              # decode --dnecso
+    blocksize: 61326                           # decode --blocksize
+    totalsize: 122650                          # decode --totalsize
+    nblock: 2                                  # decode --nblock
+    Nmin: 7                                    # decode --Nmin
+    parity: 1                                  # decode --parity

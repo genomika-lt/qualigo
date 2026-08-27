@@ -1,6 +1,17 @@
 if config.get("decoding", {}).get("enabled", False):
     _dec = config["decoding"]
 
+    # The trimming recipe follows the selected decoder: adapter/action/length
+    # differ between twist_decoder and codec_v2, so they live in each decoder block.
+    _decoder = _dec.get("decoder", "twist_decoder")
+    _sel = _dec.get(_decoder, {}) or {}
+
+    _max_length = int(_sel.get("max_length", 0) or 0)
+    _length = int(_sel.get("length", 0) or 0)
+    _maxlen_flag = f"--maximum-length {_max_length}" if _max_length > 0 else ""
+    _length_flag = f"--length {_length}" if _length > 0 else ""
+    _revcomp_flag = "--revcomp" if _dec.get("revcomp", True) else ""
+
     rule codec_trim:
         input:
             os.path.join(OUT, "fastqs/{experiment_id}_{sample_id}.fastq.gz"),
@@ -15,9 +26,12 @@ if config.get("decoding", {}).get("enabled", False):
                 OUT, "decoding/{experiment_id}_{sample_id}_cutadapt.txt"
             ),
         params:
-            rd1_5p=_dec.get("rd1_5p", "GTCAGATGTGTATAAGAGACAG"),
-            payload_len=_dec.get("payload_len", 151),
-            min_length=_dec.get("min_length", 150),
+            adapter=_sel.get("adapter", "GTCAGATGTGTATAAGAGACAG"),
+            action=_sel.get("action", "trim"),
+            min_length=_sel.get("min_length", 1),
+            maxlen_flag=_maxlen_flag,
+            length_flag=_length_flag,
+            revcomp_flag=_revcomp_flag,
             quality_cutoff=_dec.get("quality_cutoff", "8,8"),
             error_rate=_dec.get("error_rate", 0.25),
             overlap=_dec.get("overlap", 12),
@@ -34,11 +48,13 @@ if config.get("decoding", {}).get("enabled", False):
             set -euo pipefail
 
             cutadapt {input} \
-                -g {params.rd1_5p} \
+                -g '{params.adapter}' \
+                --action {params.action} \
                 --cores {threads} \
                 --overlap {params.overlap} \
-                --length {params.payload_len} \
-                --revcomp \
+                {params.length_flag} \
+                {params.maxlen_flag} \
+                {params.revcomp_flag} \
                 --quality-cutoff {params.quality_cutoff} \
                 --error-rate {params.error_rate} \
                 --minimum-length {params.min_length} \
@@ -60,7 +76,7 @@ if config.get("decoding", {}).get("enabled", False):
             # loudly instead of handing the decoder an empty file.
             if [ ! -s {output.payload} ]; then
                 echo "ERROR: no reads survived trimming for {wildcards.experiment_id}_{wildcards.sample_id}." >&2
-                echo "Check decoding.rd1_5p, decoding.min_length and the read structure." >&2
+                echo "Check the selected decoder's adapter/min_length and the read structure." >&2
                 exit 1
             fi
             ) 2> {log}
@@ -82,52 +98,147 @@ if config.get("decoding", {}).get("enabled", False):
 
     if _dec.get("run_decode", False):
 
-        rule codec_decode:
-            input:
-                os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"),
-            output:
-                decoded=directory(
-                    os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_decoded")
-                ),
-                status=os.path.join(
-                    OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
-                ),
-            params:
-                image=_dec.get("twist_decoder_image", "twist_decoder"),
-                subdir=_dec.get("decoded_subdir", "DS15"),
-            log:
-                "logs/codec_decode_{experiment_id}_{sample_id}.log",
-            shell:
-                """
-                set -uo pipefail
-                sample="{wildcards.sample_id}"
-                mkdir -p {output.decoded}
-                status=no
+        if _decoder == "twist_decoder":
+            _twist = _dec.get("twist_decoder", {}) or {}
 
-                if ! command -v docker >/dev/null 2>&1; then
-                    echo "ERROR: docker not found on PATH; cannot run twist_decoder." > {log}
-                else
-                    workdir=$(mktemp -d)
-                    cp {input} "$workdir/reads.txt"
-                    if docker run --rm \
-                        --user "$(id -u):$(id -g)" \
-                        -v "$workdir":/data \
-                        -v "$(pwd)/{output.decoded}":/output \
-                        {params.image} /bin/bash -c "\
-                            /usr/twist/bin/twist_import /data /data/imported; \
-                            /usr/twist/bin/twist_cluster /data/imported /data/cluster; \
-                            /usr/twist/bin/twist_cluster_merge /data/imported /data/cluster /data/merged; \
-                            /usr/twist/bin/twist_decode /data/merged /data/decoded; \
-                            cp -r /data/decoded/{params.subdir} /output" \
-                        > {log} 2>&1; then
-                        if [ -d "{output.decoded}/{params.subdir}" ] && \
-                           [ -n "$(ls -A "{output.decoded}/{params.subdir}" 2>/dev/null)" ]; then
-                            status=yes
+            rule codec_decode:
+                input:
+                    os.path.join(
+                        OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"
+                    ),
+                output:
+                    decoded=directory(
+                        os.path.join(
+                            OUT, "decoding/{experiment_id}_{sample_id}_decoded"
+                        )
+                    ),
+                    status=os.path.join(
+                        OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
+                    ),
+                params:
+                    image=_twist.get("image", "twist_decoder"),
+                    subdir=_twist.get("decoded_subdir", "DS15"),
+                log:
+                    "logs/codec_decode_{experiment_id}_{sample_id}.log",
+                shell:
+                    """
+                    set -uo pipefail
+                    sample="{wildcards.sample_id}"
+                    mkdir -p {output.decoded}
+                    status=no
+
+                    if ! command -v docker >/dev/null 2>&1; then
+                        echo "ERROR: docker not found on PATH; cannot run twist_decoder." > {log}
+                    else
+                        workdir=$(mktemp -d)
+                        cp {input} "$workdir/reads.txt"
+                        if docker run --rm \
+                            --user "$(id -u):$(id -g)" \
+                            -v "$workdir":/data \
+                            -v "$(pwd)/{output.decoded}":/output \
+                            {params.image} /bin/bash -c "\
+                                /usr/twist/bin/twist_import /data /data/imported; \
+                                /usr/twist/bin/twist_cluster /data/imported /data/cluster; \
+                                /usr/twist/bin/twist_cluster_merge /data/imported /data/cluster /data/merged; \
+                                /usr/twist/bin/twist_decode /data/merged /data/decoded; \
+                                cp -r /data/decoded/{params.subdir} /output" \
+                            > {log} 2>&1; then
+                            if [ -d "{output.decoded}/{params.subdir}" ] && \
+                               [ -n "$(ls -A "{output.decoded}/{params.subdir}" 2>/dev/null)" ]; then
+                                status=yes
+                            fi
                         fi
+                        rm -rf "$workdir" || true
                     fi
-                    rm -rf "$workdir" || true
-                fi
 
-                printf 'Sample,Decoded\n%s,%s\n' "$sample" "$status" > {output.status}
-                echo "decode status for $sample: $status" >> {log}
-                """
+                    printf 'Sample,Decoded\n%s,%s\n' "$sample" "$status" > {output.status}
+                    echo "decode status for $sample: $status" >> {log}
+                    """
+
+        elif _decoder == "codec_v2":
+            _cv2 = _dec.get("codec_v2", {}) or {}
+
+            rule codec_decode:
+                input:
+                    os.path.join(
+                        OUT, "decoding/{experiment_id}_{sample_id}_payload.txt"
+                    ),
+                output:
+                    decoded=directory(
+                        os.path.join(
+                            OUT, "decoding/{experiment_id}_{sample_id}_decoded"
+                        )
+                    ),
+                    status=os.path.join(
+                        OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
+                    ),
+                params:
+                    image=_cv2.get("image", "codec_v2"),
+                    consensus1_f=_cv2.get("consensus1_f", 3),
+                    consensus1_p=_cv2.get("consensus1_p", 6),
+                    consensus2_f=_cv2.get("consensus2_f", 4),
+                    consensus2_p=_cv2.get("consensus2_p", 4),
+                    dnecso=_cv2.get("dnecso", 28088),
+                    blocksize=_cv2.get("blocksize", 61326),
+                    totalsize=_cv2.get("totalsize", 122650),
+                    nblock=_cv2.get("nblock", 2),
+                    nmin=_cv2.get("Nmin", 7),
+                    parity=_cv2.get("parity", 1),
+                log:
+                    "logs/codec_decode_{experiment_id}_{sample_id}.log",
+                shell:
+                    """
+                    set -uo pipefail
+                    sample="{wildcards.sample_id}"
+                    mkdir -p {output.decoded}
+                    status=no
+
+                    if ! command -v docker >/dev/null 2>&1; then
+                        echo "ERROR: docker not found on PATH; cannot run codec_v2." > {log}
+                    else
+                        workdir=$(mktemp -d)
+                        cp {input} "$workdir/processed_sequences.txt"
+                        if docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                --entrypoint python \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                cli.py consensus /data/processed_sequences.txt /data/groups.json \
+                                -f {params.consensus1_f} -p {params.consensus1_p} \
+                                > {log} 2>&1 \
+                           && docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                --entrypoint python \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                cli.py consensus /data/groups.json /data/inferred_dna.txt \
+                                -f {params.consensus2_f} -p {params.consensus2_p} \
+                                >> {log} 2>&1 \
+                           && docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                --entrypoint python \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                cli.py decode /data/inferred_dna.txt /data/aip.zip \
+                                --dnecso {params.dnecso} --blocksize {params.blocksize} \
+                                --totalsize {params.totalsize} --nblock {params.nblock} \
+                                --Nmin {params.nmin} --parity {params.parity} \
+                                >> {log} 2>&1; then
+                            cp "$workdir/groups.json" "{output.decoded}/" 2>/dev/null || true
+                            cp "$workdir/inferred_dna.txt" "{output.decoded}/" 2>/dev/null || true
+                            cp "$workdir/aip.zip" "{output.decoded}/" 2>/dev/null || true
+                            if [ -s "{output.decoded}/aip.zip" ]; then
+                                status=yes
+                            fi
+                        fi
+                        rm -rf "$workdir" || true
+                    fi
+
+                    printf 'Sample,Decoded\n%s,%s\n' "$sample" "$status" > {output.status}
+                    echo "decode status for $sample: $status" >> {log}
+                    """
+
+        else:
+            raise ValueError(
+                f"Unknown decoding.decoder {_decoder!r}; expected 'twist_decoder' or 'codec_v2'."
+            )
