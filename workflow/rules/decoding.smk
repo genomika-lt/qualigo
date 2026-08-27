@@ -105,7 +105,6 @@ if config.get("decoding", {}).get("enabled", False) and _needs_trim:
 
 
 if config.get("decoding", {}).get("enabled", False):
-
     if _dec.get("run_decode", False):
         if _decoder == "twist_decoder":
             _twist = _dec.get("twist_decoder", {}) or {}
