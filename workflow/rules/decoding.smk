@@ -97,7 +97,6 @@ if config.get("decoding", {}).get("enabled", False):
             "../scripts/parse_cutadapt_report.py"
 
     if _dec.get("run_decode", False):
-
         if _decoder == "twist_decoder":
             _twist = _dec.get("twist_decoder", {}) or {}
 
