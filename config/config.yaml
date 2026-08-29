@@ -84,10 +84,11 @@ decoding:
     min_length: 107                            # cutadapt --minimum-length (-m)
     max_length: 127                            # cutadapt --maximum-length (-M, 0 = no cap)
     length: 0                                  # cutadapt --length hard truncation (0 = off)
-    consensus1_f: 3                            # first consensus round: -f
-    consensus1_p: 6                            # first consensus round: -p (processes)
-    consensus2_f: 4                            # second consensus round: -f
-    consensus2_p: 4                            # second consensus round: -p (processes)
+    sampled_sequencer: 0.2                     # SAMPLED_SEQUENCER env for the clean step (internal read downsampling)
+    consensus1_f: 6                            # clean step (consensus): -f
+    consensus1_p: 1                            # clean step (consensus): -p (processes)
+    consensus2_f: 4                            # consensus step: -f
+    consensus2_p: 10                           # consensus step: -p (processes)
     dnecso: 28088                              # decode --dnecso
     blocksize: 61326                           # decode --blocksize
     totalsize: 122650                          # decode --totalsize

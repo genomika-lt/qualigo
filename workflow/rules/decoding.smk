@@ -187,10 +187,11 @@ if config.get("decoding", {}).get("enabled", False):
                         if _cv2.get("platform")
                         else ""
                     ),
-                    consensus1_f=_cv2.get("consensus1_f", 3),
-                    consensus1_p=_cv2.get("consensus1_p", 6),
+                    sampled_sequencer=_cv2.get("sampled_sequencer", 0.2),
+                    consensus1_f=_cv2.get("consensus1_f", 6),
+                    consensus1_p=_cv2.get("consensus1_p", 1),
                     consensus2_f=_cv2.get("consensus2_f", 4),
-                    consensus2_p=_cv2.get("consensus2_p", 4),
+                    consensus2_p=_cv2.get("consensus2_p", 10),
                     dnecso=_cv2.get("dnecso", 28088),
                     blocksize=_cv2.get("blocksize", 61326),
                     totalsize=_cv2.get("totalsize", 122650),
@@ -199,6 +200,7 @@ if config.get("decoding", {}).get("enabled", False):
                     parity=_cv2.get("parity", 1),
                 log:
                     "logs/codec_decode_{experiment_id}_{sample_id}.log",
+                threads: config.get("threads", 4)
                 shell:
                     """
                     set -uo pipefail
@@ -214,12 +216,21 @@ if config.get("decoding", {}).get("enabled", False):
                         if docker run --rm \
                                 --user "$(id -u):$(id -g)" \
                                 {params.platform_flag} \
+                                -e SAMPLED_SEQUENCER={params.sampled_sequencer} \
                                 --entrypoint python \
                                 -v "$workdir":/data \
                                 {params.image} \
-                                cli.py consensus /data/processed_sequences.txt /data/groups.json \
+                                cli.py consensus /data/processed_sequences.txt /data/cleaned_data.txt \
                                 -f {params.consensus1_f} -p {params.consensus1_p} \
                                 > {log} 2>&1 \
+                           && docker run --rm \
+                                --user "$(id -u):$(id -g)" \
+                                {params.platform_flag} \
+                                --entrypoint python \
+                                -v "$workdir":/data \
+                                {params.image} \
+                                clustering/main.py /data/cleaned_data.txt /data/groups.json {threads} \
+                                >> {log} 2>&1 \
                            && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
                                 {params.platform_flag} \
@@ -240,6 +251,7 @@ if config.get("decoding", {}).get("enabled", False):
                                 --totalsize {params.totalsize} --nblock {params.nblock} \
                                 --Nmin {params.nmin} --parity {params.parity} \
                                 >> {log} 2>&1; then
+                            cp "$workdir/cleaned_data.txt" "{output.decoded}/" 2>/dev/null || true
                             cp "$workdir/groups.json" "{output.decoded}/" 2>/dev/null || true
                             cp "$workdir/inferred_dna.txt" "{output.decoded}/" 2>/dev/null || true
                             cp "$workdir/aip.zip" "{output.decoded}/" 2>/dev/null || true
