@@ -48,17 +48,17 @@ cycle:
 
 # optional codec / decoding module  
 decoding:
-  enabled: False
+  enabled: True
   samples: []                                  # list of sample_id to decode; empty = all samples
-  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | codec_v2 | rrs_codec
-  run_decode: False                            # run the selected decoder's Docker pipeline
+  decoder: codec_v2                            # selects decoder AND trimming recipe: twist_decoder | codec_v2 | rrs_codec
+  run_decode: True                             # run the selected decoder's Docker pipeline
 
   # ----- shared cutadapt / seqkit options (both decoders) -----
   quality_cutoff: "8,8"                        # cutadapt --quality-cutoff
   error_rate: 0.25                             # cutadapt --error-rate (>=1 = absolute error count)
   overlap: 12                                  # cutadapt --overlap
   max_aer: 0.1                                 # cutadapt --max-aer
-  sample_n: 450000                             # downsample to N reads before decoding (0 = keep all)
+  sample_n: 0                                  # keep all reads before codec consensus
   revcomp: True                                # cutadapt --revcomp (search both strands)
 
   # ----- twist_decoder options (used only when decoder == twist_decoder) -----
