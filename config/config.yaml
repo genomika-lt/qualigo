@@ -84,15 +84,16 @@ decoding:
     min_length: 107                            # cutadapt --minimum-length (-m)
     max_length: 127                            # cutadapt --maximum-length (-M, 0 = no cap)
     length: 0                                  # cutadapt --length hard truncation (0 = off)
-    sampled_sequencer: 0.2                     # SAMPLED_SEQUENCER env for the clean step (internal read downsampling)
-    consensus1_f: 6                            # clean step (consensus): -f
-    consensus1_p: 1                            # clean step (consensus): -p (processes)
+    sampled_sequencer: 1.0                     # retain all reads; 0.2 is too sparse for this dataset
+    run_clustering: False                      # known-good recipe writes groups.json in the first consensus step
+    consensus1_f: 3                            # first consensus: -f
+    consensus1_p: 6                            # first consensus: -p (processes)
     consensus2_f: 4                            # consensus step: -f
-    consensus2_p: 10                           # consensus step: -p (processes)
-    dnecso: 28088                              # decode --dnecso
-    blocksize: 61326                           # decode --blocksize
-    totalsize: 122650                          # decode --totalsize
-    nblock: 2                                  # decode --nblock
+    consensus2_p: 4                            # consensus step: -p (processes)
+    dnecso: 28490                              # decode --dnecso
+    blocksize: 94964                           # decode --blocksize
+    totalsize: 94964                           # decode --totalsize
+    nblock: 1                                  # decode --nblock
     Nmin: 7                                    # decode --Nmin
     parity: 1                                  # decode --parity
 

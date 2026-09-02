@@ -188,6 +188,12 @@ if config.get("decoding", {}).get("enabled", False):
                         else ""
                     ),
                     sampled_sequencer=_cv2.get("sampled_sequencer", 0.2),
+                    run_clustering=str(_cv2.get("run_clustering", True)).lower(),
+                    consensus1_output=(
+                        "cleaned_data.txt"
+                        if _cv2.get("run_clustering", True)
+                        else "groups.json"
+                    ),
                     consensus1_f=_cv2.get("consensus1_f", 6),
                     consensus1_p=_cv2.get("consensus1_p", 1),
                     consensus2_f=_cv2.get("consensus2_f", 4),
@@ -220,18 +226,24 @@ if config.get("decoding", {}).get("enabled", False):
                                 --entrypoint python \
                                 -v "$workdir":/data \
                                 {params.image} \
-                                cli.py consensus /data/processed_sequences.txt /data/cleaned_data.txt \
+                                cli.py consensus /data/processed_sequences.txt /data/{params.consensus1_output} \
                                 -f {params.consensus1_f} -p {params.consensus1_p} \
-                                > {log} 2>&1 \
-                           && docker run --rm \
-                                --user "$(id -u):$(id -g)" \
-                                {params.platform_flag} \
-                                --entrypoint python \
-                                -v "$workdir":/data \
-                                {params.image} \
-                                clustering/main.py /data/cleaned_data.txt /data/groups.json {threads} \
-                                >> {log} 2>&1 \
-                           && docker run --rm \
+                                > {log} 2>&1; then
+                            clustering_ok=true
+                            if [ "{params.run_clustering}" = "true" ]; then
+                                if ! docker run --rm \
+                                    --user "$(id -u):$(id -g)" \
+                                    {params.platform_flag} \
+                                    --entrypoint python \
+                                    -v "$workdir":/data \
+                                    {params.image} \
+                                    clustering/main.py /data/cleaned_data.txt /data/groups.json {threads} \
+                                    >> {log} 2>&1; then
+                                    clustering_ok=false
+                                fi
+                            fi
+
+                            if [ "$clustering_ok" = "true" ] && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
                                 {params.platform_flag} \
                                 --entrypoint python \
@@ -251,12 +263,13 @@ if config.get("decoding", {}).get("enabled", False):
                                 --totalsize {params.totalsize} --nblock {params.nblock} \
                                 --Nmin {params.nmin} --parity {params.parity} \
                                 >> {log} 2>&1; then
-                            cp "$workdir/cleaned_data.txt" "{output.decoded}/" 2>/dev/null || true
-                            cp "$workdir/groups.json" "{output.decoded}/" 2>/dev/null || true
-                            cp "$workdir/inferred_dna.txt" "{output.decoded}/" 2>/dev/null || true
-                            cp "$workdir/aip.zip" "{output.decoded}/" 2>/dev/null || true
-                            if [ -s "{output.decoded}/aip.zip" ]; then
-                                status=yes
+                                cp "$workdir/cleaned_data.txt" "{output.decoded}/" 2>/dev/null || true
+                                cp "$workdir/groups.json" "{output.decoded}/" 2>/dev/null || true
+                                cp "$workdir/inferred_dna.txt" "{output.decoded}/" 2>/dev/null || true
+                                cp "$workdir/aip.zip" "{output.decoded}/" 2>/dev/null || true
+                                if [ -s "{output.decoded}/aip.zip" ]; then
+                                    status=yes
+                                fi
                             fi
                         fi
                         rm -rf "$workdir" || true
