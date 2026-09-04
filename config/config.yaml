@@ -50,7 +50,7 @@ cycle:
 decoding:
   enabled: True
   samples: []                                  # list of sample_id to decode; empty = all samples
-  decoder: codec_v2                            # selects decoder AND trimming recipe: twist_decoder | codec_v2 | rrs_codec
+  decoder: runcodec                            # selects decoder AND trimming recipe: twist_decoder | runcodec | rrs_codec
   run_decode: True                             # run the selected decoder's Docker pipeline
 
   # ----- shared cutadapt / seqkit options (both decoders) -----
@@ -73,11 +73,11 @@ decoding:
     max_length: 0                              # cutadapt --maximum-length (-M, 0 = no cap)
     length: 151                                # cutadapt --length hard truncation (0 = off)
 
-  # ----- codec_v2 options (used only when decoder == codec_v2) -----
-  # docker load -i codec_v2.tar
-  codec_v2:
-    image: codec_v2                            # name of the locally imported Docker image
-    platform: linux/arm64                      # docker --platform (image arch; needs matching binfmt emulation). "" = host default
+  # ----- runcodec options (used only when decoder == runcodec) -----
+  # docker load -i runcodec.tar
+  runcodec:
+    image: runcodec                            # name of the locally imported Docker image
+    platform: ""                              # optional docker --platform override; empty = select host-native image
     # trimming: linked 5'...3' adapter (cutadapt -g); prefix ^ to anchor the 5' end
     adapter: TCTAAGTATCGTACTCGC...CACCTGAATTACCCTAGA
     action: retain                             # cutadapt --action (trim | retain)
@@ -85,11 +85,12 @@ decoding:
     max_length: 127                            # cutadapt --maximum-length (-M, 0 = no cap)
     length: 0                                  # cutadapt --length hard truncation (0 = off)
     sampled_sequencer: 1.0                     # retain all reads; 0.2 is too sparse for this dataset
-    run_clustering: False                      # known-good recipe writes groups.json in the first consensus step
-    consensus1_f: 3                            # first consensus: -f
-    consensus1_p: 6                            # first consensus: -p (processes)
+    run_clustering: True                       # run cleaned_data.txt -> groups.json clustering step
+    consensus1_f: 6                            # first consensus: -f
+    consensus1_p: 1                            # first consensus: -p (processes)
+    clustering_n: 10                          # clustering positional parameter
     consensus2_f: 4                            # consensus step: -f
-    consensus2_p: 4                            # consensus step: -p (processes)
+    consensus2_p: 10                           # consensus step: -p (processes)
     dnecso: 28490                              # decode --dnecso
     blocksize: 94964                           # decode --blocksize
     totalsize: 94964                           # decode --totalsize

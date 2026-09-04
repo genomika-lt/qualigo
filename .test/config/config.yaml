@@ -50,7 +50,7 @@ cycle:
 decoding:
   enabled: False
   samples: []                                  # list of sample_id to decode; empty = all samples
-  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | codec_v2
+  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | runcodec
   run_decode: False                            # run the selected decoder's Docker pipeline
 
   # ----- shared cutadapt / seqkit options (both decoders) -----
@@ -73,24 +73,27 @@ decoding:
     max_length: 0                              # cutadapt --maximum-length (-M, 0 = no cap)
     length: 151                                # cutadapt --length hard truncation (0 = off)
 
-  # ----- codec_v2 options (used only when decoder == codec_v2) -----
-  # docker load -i codec_v2.tar
-  codec_v2:
-    image: codec_v2                            # name of the locally imported Docker image
+  # ----- runcodec options (used only when decoder == runcodec) -----
+  # docker load -i runcodec.tar
+  runcodec:
+    image: runcodec                            # name of the locally imported Docker image
+    platform: ""                              # optional docker --platform override; empty = select host-native image
     # trimming: linked 5'...3' adapter (cutadapt -g); prefix ^ to anchor the 5' end
     adapter: TCTAAGTATCGTACTCGC...CACCTGAATTACCCTAGA
     action: retain                             # cutadapt --action (trim | retain)
     min_length: 107                            # cutadapt --minimum-length (-m)
     max_length: 127                            # cutadapt --maximum-length (-M, 0 = no cap)
     length: 0                                  # cutadapt --length hard truncation (0 = off)
-    sampled_sequencer: 0.2                     # SAMPLED_SEQUENCER env for the clean step (internal read downsampling)
-    consensus1_f: 6                            # clean step (consensus): -f
-    consensus1_p: 1                            # clean step (consensus): -p (processes)
+    sampled_sequencer: 1.0                     # retain all reads before consensus
+    run_clustering: True                       # run cleaned_data.txt -> groups.json clustering step
+    consensus1_f: 6                            # first consensus: -f
+    consensus1_p: 1                            # first consensus: -p (processes)
+    clustering_n: 10                          # clustering positional parameter
     consensus2_f: 4                            # consensus step: -f
     consensus2_p: 10                           # consensus step: -p (processes)
-    dnecso: 28088                              # decode --dnecso
-    blocksize: 61326                           # decode --blocksize
-    totalsize: 122650                          # decode --totalsize
-    nblock: 2                                  # decode --nblock
+    dnecso: 28490                              # decode --dnecso
+    blocksize: 94964                           # decode --blocksize
+    totalsize: 94964                           # decode --totalsize
+    nblock: 1                                  # decode --nblock
     Nmin: 7                                    # decode --Nmin
     parity: 1                                  # decode --parity

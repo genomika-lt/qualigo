@@ -2,7 +2,7 @@ if config.get("decoding", {}).get("enabled", False):
     _dec = config["decoding"]
 
     # The trimming recipe follows the selected decoder: adapter/action/length
-    # differ between twist_decoder and codec_v2, so they live in each decoder block.
+    # differ between twist_decoder and runcodec, so they live in each decoder block.
     _decoder = _dec.get("decoder", "twist_decoder")
     _sel = _dec.get(_decoder, {}) or {}
 
@@ -163,8 +163,8 @@ if config.get("decoding", {}).get("enabled", False):
                     echo "decode status for $sample: $status" >> {log}
                     """
 
-        elif _decoder == "codec_v2":
-            _cv2 = _dec.get("codec_v2", {}) or {}
+        elif _decoder == "runcodec":
+            _runcodec = _dec.get("runcodec", {}) or {}
 
             rule codec_decode:
                 input:
@@ -181,29 +181,30 @@ if config.get("decoding", {}).get("enabled", False):
                         OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv"
                     ),
                 params:
-                    image=_cv2.get("image", "codec_v2"),
+                    image=_runcodec.get("image", "runcodec"),
                     platform_flag=(
-                        f"--platform {_cv2.get('platform')}"
-                        if _cv2.get("platform")
+                        f"--platform {_runcodec.get('platform')}"
+                        if _runcodec.get("platform")
                         else ""
                     ),
-                    sampled_sequencer=_cv2.get("sampled_sequencer", 0.2),
-                    run_clustering=str(_cv2.get("run_clustering", True)).lower(),
+                    sampled_sequencer=_runcodec.get("sampled_sequencer", 1.0),
+                    run_clustering=str(_runcodec.get("run_clustering", True)).lower(),
                     consensus1_output=(
                         "cleaned_data.txt"
-                        if _cv2.get("run_clustering", True)
+                        if _runcodec.get("run_clustering", True)
                         else "groups.json"
                     ),
-                    consensus1_f=_cv2.get("consensus1_f", 6),
-                    consensus1_p=_cv2.get("consensus1_p", 1),
-                    consensus2_f=_cv2.get("consensus2_f", 4),
-                    consensus2_p=_cv2.get("consensus2_p", 10),
-                    dnecso=_cv2.get("dnecso", 28088),
-                    blocksize=_cv2.get("blocksize", 61326),
-                    totalsize=_cv2.get("totalsize", 122650),
-                    nblock=_cv2.get("nblock", 2),
-                    nmin=_cv2.get("Nmin", 7),
-                    parity=_cv2.get("parity", 1),
+                    consensus1_f=_runcodec.get("consensus1_f", 6),
+                    consensus1_p=_runcodec.get("consensus1_p", 1),
+                    clustering_n=_runcodec.get("clustering_n", 10),
+                    consensus2_f=_runcodec.get("consensus2_f", 4),
+                    consensus2_p=_runcodec.get("consensus2_p", 10),
+                    dnecso=_runcodec.get("dnecso", 28490),
+                    blocksize=_runcodec.get("blocksize", 94964),
+                    totalsize=_runcodec.get("totalsize", 94964),
+                    nblock=_runcodec.get("nblock", 1),
+                    nmin=_runcodec.get("Nmin", 7),
+                    parity=_runcodec.get("parity", 1),
                 log:
                     "logs/codec_decode_{experiment_id}_{sample_id}.log",
                 threads: config.get("threads", 4)
@@ -215,7 +216,7 @@ if config.get("decoding", {}).get("enabled", False):
                     status=no
 
                     if ! command -v docker >/dev/null 2>&1; then
-                        echo "ERROR: docker not found on PATH; cannot run codec_v2." > {log}
+                        echo "ERROR: docker not found on PATH; cannot run runcodec." > {log}
                     else
                         workdir=$(mktemp -d)
                         cp {input} "$workdir/processed_sequences.txt"
@@ -237,7 +238,7 @@ if config.get("decoding", {}).get("enabled", False):
                                     --entrypoint python \
                                     -v "$workdir":/data \
                                     {params.image} \
-                                    clustering/main.py /data/cleaned_data.txt /data/groups.json {threads} \
+                                    clustering/main.py /data/cleaned_data.txt /data/groups.json {params.clustering_n} \
                                     >> {log} 2>&1; then
                                     clustering_ok=false
                                 fi
@@ -354,5 +355,5 @@ if config.get("decoding", {}).get("enabled", False):
         else:
             raise ValueError(
                 f"Unknown decoding.decoder {_decoder!r}; expected "
-                "'twist_decoder', 'codec_v2', or 'rrs_codec'."
+                "'twist_decoder', 'runcodec', or 'rrs_codec'."
             )

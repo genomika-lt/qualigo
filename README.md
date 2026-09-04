@@ -52,7 +52,7 @@ Rule modules live in `workflow/rules/`: `common.smk`, `minknown.smk`,
 - [dorado](https://github.com/nanoporetech/dorado) on `$PATH` **only if**
   `basecalling: True` (GPU recommended; `sup@v5` model)
 - [Docker](https://www.docker.com/) and a locally loaded decoder image
-  (`twist_decoder` or `codec_v2`) **only if** `decoding.run_decode: True`
+  (`twist_decoder` or `runcodec`) **only if** `decoding.run_decode: True`
 
 The minimap2, samtools, FastQC and MultiQC steps use the official
 [snakemake-wrappers](https://snakemake-wrappers.readthedocs.io/), so those tools
@@ -88,7 +88,7 @@ Key options (see the file for the full annotated list):
 | `uniformity.max_nm`          | `4`              | optional: max NM (edit distance) to count a read (`null` disables)  |
 | `truncation.lfrac_threshold` | `0.95`           | reads below this length fraction are "truncated"                   |
 | `decoding.enabled`           | `False`          | turn the optional codec module on                                  |
-| `decoding.decoder`           | `twist_decoder`  | selects decoder + trimming recipe: `twist_decoder` or `codec_v2`   |
+| `decoding.decoder`           | `twist_decoder`  | selects decoder + trimming recipe: `twist_decoder`, `runcodec`, or `rrs_codec` |
 | `decoding.run_decode`        | `False`          | additionally run the selected decoder's Docker pipeline            |
 
 ## Usage
@@ -143,17 +143,17 @@ snakemake \
 #### With the optional decoding module
 
 Enable the codec module (trimming + payload extraction). Pick the decoder with
-`decoding.decoder` (`twist_decoder` or `codec_v2`); this also selects the
+`decoding.decoder` (`twist_decoder`, `runcodec`, or `rrs_codec`); this also selects the
 cutadapt trimming recipe (each decoder has its own linked adapter, action and
 length window). To also run the decoder, set `run_decode: True` after loading
-its Docker image (e.g. `docker load -i codec_v2.tar`, or
+its Docker image (e.g. `docker load -i runcodec.tar`, or
 `docker load -i twist_decoder.tar`). Because these are nested parameters, set
 them in `config/config.yaml`:
 
 ```yaml
 decoding:
   enabled: True          # trim + extract payload
-  decoder: codec_v2      # twist_decoder | codec_v2
+  decoder: runcodec      # twist_decoder | runcodec | rrs_codec
   run_decode: False      # set True to run the decoder (needs Docker + loaded image)
   samples: []            # restrict to specific sample_id, or [] for all
 ```
