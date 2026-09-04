@@ -219,10 +219,14 @@ if config.get("decoding", {}).get("enabled", False):
                         echo "ERROR: docker not found on PATH; cannot run runcodec." > {log}
                     else
                         workdir=$(mktemp -d)
+                        mkdir -p "$workdir/.cache/uv"
                         cp {input} "$workdir/processed_sequences.txt"
                         if docker run --rm \
                                 --user "$(id -u):$(id -g)" \
                                 {params.platform_flag} \
+                            -e HOME=/data \
+                            -e XDG_CACHE_HOME=/data/.cache \
+                            -e UV_CACHE_DIR=/data/.cache/uv \
                                 -e SAMPLED_SEQUENCER={params.sampled_sequencer} \
                                 -v "$workdir":/data \
                                 {params.image} \
@@ -234,6 +238,9 @@ if config.get("decoding", {}).get("enabled", False):
                                 if ! docker run --rm \
                                     --user "$(id -u):$(id -g)" \
                                     {params.platform_flag} \
+                                    -e HOME=/data \
+                                    -e XDG_CACHE_HOME=/data/.cache \
+                                    -e UV_CACHE_DIR=/data/.cache/uv \
                                     -v "$workdir":/data \
                                     {params.image} \
                                     clustering /data/cleaned_data.txt /data/groups.json {params.clustering_n} \
@@ -245,6 +252,9 @@ if config.get("decoding", {}).get("enabled", False):
                             if [ "$clustering_ok" = "true" ] && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
                                 {params.platform_flag} \
+                                -e HOME=/data \
+                                -e XDG_CACHE_HOME=/data/.cache \
+                                -e UV_CACHE_DIR=/data/.cache/uv \
                                 -v "$workdir":/data \
                                 {params.image} \
                                 consensus /data/groups.json /data/inferred_dna.txt \
@@ -253,6 +263,9 @@ if config.get("decoding", {}).get("enabled", False):
                            && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
                                 {params.platform_flag} \
+                              -e HOME=/data \
+                              -e XDG_CACHE_HOME=/data/.cache \
+                              -e UV_CACHE_DIR=/data/.cache/uv \
                                 -v "$workdir":/data \
                                 {params.image} \
                                 decode /data/inferred_dna.txt /data/aip.zip \
