@@ -204,6 +204,8 @@ def decoding_targets():
         t += _ezd(
             os.path.join(OUT, "decoding/{experiment_id}_{sample_id}_decode_status.csv")
         )
+        if config["decoding"].get("decoder") == "runcodec":
+            t.append(os.path.join(OUT, "decoding/runcodec_fasta_test/decoded.zip"))
     return t
 
 
