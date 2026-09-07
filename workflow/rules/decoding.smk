@@ -104,6 +104,82 @@ if config.get("decoding", {}).get("enabled", False) and _needs_trim:
             "../scripts/parse_cutadapt_report.py"
 
 
+if config.get("decoding", {}).get("enabled", False) and _decoder == "runcodec":
+    _runcodec_test = _dec.get("runcodec", {}) or {}
+
+    rule runcodec_prepare_fasta:
+        input:
+            fasta=reference,
+        output:
+            sequences=os.path.join(
+                OUT, "decoding/runcodec_fasta_test/inferred_dna.txt"
+            ),
+        log:
+            "logs/runcodec_prepare_fasta.log",
+        script:
+            "../scripts/fasta_to_sequences.py"
+
+    rule runcodec_decode_fasta:
+        input:
+            sequences=os.path.join(
+                OUT, "decoding/runcodec_fasta_test/inferred_dna.txt"
+            ),
+        output:
+            decoded=os.path.join(
+                OUT, "decoding/runcodec_fasta_test/decoded.zip"
+            ),
+        params:
+            image=_runcodec_test.get("image", "runcodec"),
+            platform_flag=(
+                f"--platform {_runcodec_test.get('platform')}"
+                if _runcodec_test.get("platform")
+                else ""
+            ),
+            dnecso=_runcodec_test.get("dnecso", 28490),
+            blocksize=_runcodec_test.get("blocksize", 94964),
+            totalsize=_runcodec_test.get("totalsize", 94964),
+            nblock=_runcodec_test.get("nblock", 1),
+            nmin=_runcodec_test.get("Nmin", 7),
+            parity=_runcodec_test.get("parity", 1),
+        log:
+            "logs/runcodec_decode_fasta.log",
+        shell:
+            """
+            set -euo pipefail
+
+            if ! command -v docker >/dev/null 2>&1; then
+                echo "ERROR: docker not found on PATH; cannot run runcodec." > {log}
+                exit 1
+            fi
+
+            workdir=$(mktemp -d)
+            trap 'rm -rf "$workdir"' EXIT
+            mkdir -p "$workdir/.cache/uv"
+            cp "{input.sequences}" "$workdir/inferred_dna.txt"
+
+            docker run --rm \
+                --user 0:0 \
+                {params.platform_flag} \
+                -e HOME=/data \
+                -e XDG_CACHE_HOME=/data/.cache \
+                -e UV_CACHE_DIR=/data/.cache/uv \
+                -v "$workdir":/data \
+                {params.image} \
+                decode /data/inferred_dna.txt /data/decoded.zip \
+                --dnecso {params.dnecso} --blocksize {params.blocksize} \
+                --totalsize {params.totalsize} --nblock {params.nblock} \
+                --Nmin {params.nmin} --parity {params.parity} \
+                > {log} 2>&1
+
+            if [ ! -s "$workdir/decoded.zip" ]; then
+                echo "ERROR: runcodec did not produce a non-empty decoded file." >> {log}
+                exit 1
+            fi
+
+            cp "$workdir/decoded.zip" "{output.decoded}"
+            """
+
+
 if config.get("decoding", {}).get("enabled", False):
     if _dec.get("run_decode", False):
         if _decoder == "twist_decoder":
