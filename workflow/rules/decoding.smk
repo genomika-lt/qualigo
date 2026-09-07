@@ -222,8 +222,7 @@ if config.get("decoding", {}).get("enabled", False):
                         mkdir -p "$workdir/.cache/uv"
                         cp {input} "$workdir/processed_sequences.txt"
                         if docker run --rm \
-                            --user "$(id -u):$(id -g)" \
-                            --workdir /data \
+                            --user 0:0 \
                             {params.platform_flag} \
                             -e HOME=/data \
                             -e XDG_CACHE_HOME=/data/.cache \
@@ -237,8 +236,7 @@ if config.get("decoding", {}).get("enabled", False):
                             clustering_ok=true
                             if [ "{params.run_clustering}" = "true" ]; then
                                 if ! docker run --rm \
-                                    --user "$(id -u):$(id -g)" \
-                                    --workdir /data \
+                                    --user 0:0 \
                                     {params.platform_flag} \
                                     -e HOME=/data \
                                     -e XDG_CACHE_HOME=/data/.cache \
@@ -252,8 +250,7 @@ if config.get("decoding", {}).get("enabled", False):
                             fi
 
                             if [ "$clustering_ok" = "true" ] && docker run --rm \
-                                --user "$(id -u):$(id -g)" \
-                                --workdir /data \
+                                --user 0:0 \
                                 {params.platform_flag} \
                                 -e HOME=/data \
                                 -e XDG_CACHE_HOME=/data/.cache \
@@ -264,8 +261,7 @@ if config.get("decoding", {}).get("enabled", False):
                                 -f {params.consensus2_f} -p {params.consensus2_p} \
                                 >> {log} 2>&1 \
                            && docker run --rm \
-                                --user "$(id -u):$(id -g)" \
-                              --workdir /data \
+                                  --user 0:0 \
                                 {params.platform_flag} \
                               -e HOME=/data \
                               -e XDG_CACHE_HOME=/data/.cache \
