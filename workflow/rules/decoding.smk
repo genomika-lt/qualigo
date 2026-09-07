@@ -111,9 +111,7 @@ if config.get("decoding", {}).get("enabled", False) and _decoder == "runcodec":
         input:
             fasta=reference,
         output:
-            sequences=os.path.join(
-                OUT, "decoding/runcodec_fasta_test/inferred_dna.txt"
-            ),
+            sequences=os.path.join(OUT, "decoding/runcodec_fasta_test/inferred_dna.txt"),
         log:
             "logs/runcodec_prepare_fasta.log",
         script:
@@ -121,13 +119,9 @@ if config.get("decoding", {}).get("enabled", False) and _decoder == "runcodec":
 
     rule runcodec_decode_fasta:
         input:
-            sequences=os.path.join(
-                OUT, "decoding/runcodec_fasta_test/inferred_dna.txt"
-            ),
+            sequences=os.path.join(OUT, "decoding/runcodec_fasta_test/inferred_dna.txt"),
         output:
-            decoded=os.path.join(
-                OUT, "decoding/runcodec_fasta_test/decoded.zip"
-            ),
+            decoded=os.path.join(OUT, "decoding/runcodec_fasta_test/decoded.zip"),
         params:
             image=_runcodec_test.get("image", "runcodec"),
             platform_flag=(
