@@ -222,21 +222,23 @@ if config.get("decoding", {}).get("enabled", False):
                         mkdir -p "$workdir/.cache/uv"
                         cp {input} "$workdir/processed_sequences.txt"
                         if docker run --rm \
-                                --user "$(id -u):$(id -g)" \
-                                {params.platform_flag} \
+                            --user "$(id -u):$(id -g)" \
+                            --workdir /data \
+                            {params.platform_flag} \
                             -e HOME=/data \
                             -e XDG_CACHE_HOME=/data/.cache \
                             -e UV_CACHE_DIR=/data/.cache/uv \
-                                -e SAMPLED_SEQUENCER={params.sampled_sequencer} \
-                                -v "$workdir":/data \
-                                {params.image} \
-                                consensus /data/processed_sequences.txt /data/{params.consensus1_output} \
-                                -f {params.consensus1_f} -p {params.consensus1_p} \
-                                > {log} 2>&1; then
+                            -e SAMPLED_SEQUENCER={params.sampled_sequencer} \
+                            -v "$workdir":/data \
+                            {params.image} \
+                            consensus /data/processed_sequences.txt /data/{params.consensus1_output} \
+                            -f {params.consensus1_f} -p {params.consensus1_p} \
+                            > {log} 2>&1; then
                             clustering_ok=true
                             if [ "{params.run_clustering}" = "true" ]; then
                                 if ! docker run --rm \
                                     --user "$(id -u):$(id -g)" \
+                                    --workdir /data \
                                     {params.platform_flag} \
                                     -e HOME=/data \
                                     -e XDG_CACHE_HOME=/data/.cache \
@@ -251,6 +253,7 @@ if config.get("decoding", {}).get("enabled", False):
 
                             if [ "$clustering_ok" = "true" ] && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
+                                --workdir /data \
                                 {params.platform_flag} \
                                 -e HOME=/data \
                                 -e XDG_CACHE_HOME=/data/.cache \
@@ -262,6 +265,7 @@ if config.get("decoding", {}).get("enabled", False):
                                 >> {log} 2>&1 \
                            && docker run --rm \
                                 --user "$(id -u):$(id -g)" \
+                              --workdir /data \
                                 {params.platform_flag} \
                               -e HOME=/data \
                               -e XDG_CACHE_HOME=/data/.cache \
