@@ -29,7 +29,7 @@ read_qc:
 
 uniformity:
   mapq_min: 1
-  min_width_frac: 0.7
+  min_width_frac: 0.9
   max_nm: 4
 truncation:
   lfrac_threshold: 0.95
