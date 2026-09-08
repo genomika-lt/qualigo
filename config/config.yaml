@@ -81,8 +81,8 @@ decoding:
     # trimming: linked 5'...3' adapter (cutadapt -g); prefix ^ to anchor the 5' end
     adapter: TCTAAGTATCGTACTCGC...CACCTGAATTACCCTAGA
     action: retain                             # cutadapt --action (trim | retain)
-    min_length: 112                            # cutadapt --minimum-length (-m)
-    max_length: 122                            # cutadapt --maximum-length (-M, 0 = no cap)
+    min_length: 115                            # cutadapt --minimum-length (-m)
+    max_length: 119                            # cutadapt --maximum-length (-M, 0 = no cap)
     length: 0                                  # cutadapt --length hard truncation (0 = off)
     sampled_sequencer: 1.0                     # retain all reads; 0.2 is too sparse for this dataset
     run_clustering: True                       # run cleaned_data.txt -> groups.json clustering step
