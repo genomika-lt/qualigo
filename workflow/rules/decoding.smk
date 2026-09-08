@@ -163,7 +163,7 @@ if config.get("decoding", {}).get("enabled", False) and _decoder == "runcodec":
                 --dnecso {params.dnecso} --blocksize {params.blocksize} \
                 --totalsize {params.totalsize} --nblock {params.nblock} \
                 --Nmin {params.nmin} --parity {params.parity} \
-                > {log} 2>&1
+                > {log} 2>&1 || true
 
             if [ ! -s "$workdir/decoded.zip" ]; then
                 echo "ERROR: runcodec did not produce a non-empty decoded file." >> {log}
