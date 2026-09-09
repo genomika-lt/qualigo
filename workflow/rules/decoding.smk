@@ -147,13 +147,12 @@ if config.get("decoding", {}).get("enabled", False) and _decoder == "runcodec":
             fi
 
             workdir=$(mktemp -d)
-            trap 'rm -rf "$workdir"' EXIT
+            trap 'rm -rf "$workdir" || true' EXIT
             mkdir -p "$workdir/.cache/uv"
             cp "{input.sequences}" "$workdir/inferred_dna.txt"
 
             docker run --rm \
                 --user 0:0 \
-                --workdir /data \
                 {params.platform_flag} \
                 -e HOME=/data \
                 -e XDG_CACHE_HOME=/data/.cache \
