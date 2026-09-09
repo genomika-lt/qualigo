@@ -153,6 +153,7 @@ if config.get("decoding", {}).get("enabled", False) and _decoder == "runcodec":
 
             docker run --rm \
                 --user 0:0 \
+                --workdir /data \
                 {params.platform_flag} \
                 -e HOME=/data \
                 -e XDG_CACHE_HOME=/data/.cache \
