@@ -88,7 +88,8 @@ decoding:
     run_clustering: True                       # run cleaned_data.txt -> groups.json clustering step
     consensus1_f: 6                            # first consensus: -f
     consensus1_p: 1                            # first consensus: -p (processes)
-    clustering_n: 10                          # clustering positional parameter
+    clustering_n: 10                           # clustering positional parameter
+    leven_thres: 90                            # clustering LEVEN_THRES environment variable
     consensus2_f: 4                            # consensus step: -f
     consensus2_p: 10                           # consensus step: -p (processes)
     dnecso: 28490                              # decode --dnecso
