@@ -197,6 +197,7 @@ if config.get("decoding", {}).get("enabled", False):
                     consensus1_f=_runcodec.get("consensus1_f", 6),
                     consensus1_p=_runcodec.get("consensus1_p", 1),
                     clustering_n=_runcodec.get("clustering_n", 10),
+                    leven_thres=_runcodec.get("leven_thres", 90),
                     consensus2_f=_runcodec.get("consensus2_f", 4),
                     consensus2_p=_runcodec.get("consensus2_p", 10),
                     dnecso=_runcodec.get("dnecso", 28490),
@@ -241,6 +242,7 @@ if config.get("decoding", {}).get("enabled", False):
                                     -e HOME=/data \
                                     -e XDG_CACHE_HOME=/data/.cache \
                                     -e UV_CACHE_DIR=/data/.cache/uv \
+                                    -e LEVEN_THRES={params.leven_thres} \
                                     -v "$workdir":/data \
                                     {params.image} \
                                     clustering /data/cleaned_data.txt /data/groups.json {params.clustering_n} \
