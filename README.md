@@ -161,16 +161,6 @@ decoding:
 then run as in step 2. Alternatively pass a separate config file with
 `--configfile my_config.yaml` instead of `--config ...`.
 
-When `decoding.enabled` and `decoding.run_decode` are enabled with
-`decoding.decoder: runcodec`, the workflow also tests the configured decode
-parameters directly against the same oligo FASTA used for mapping. The FASTA
-must contain the complete encoded strands expected by runcodec, including
-primers when required.
-
-The prepared sequence list, decoded file, and decoder log are written to
-`results/decoding/runcodec_fasta_test/` and `logs/runcodec_decode_fasta.log`.
-The test does not assume a known checksum.
-
 ### 3. Useful flags
 
 ```bash
