@@ -10,7 +10,8 @@ include: "rules/fastqs.smk"
 include: "rules/readqc.smk"
 include: "rules/align.smk"
 include: "rules/uniformity.smk"
-include: "rules/decoding.smk"
+if config.get("decoding", {}).get("enabled", False):
+    include: "rules/decoding.smk"
 include: "rules/qc.smk"
 
 
