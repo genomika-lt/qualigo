@@ -35,8 +35,11 @@ OUT = config["out_dir"]
 reference_raw = _resolve_path(config["reference"])
 reference = os.path.join(OUT, "reference/ref.fa")
 
+# sniff the delimiter so both comma- and tab-separated sheets are accepted
 samples = pd.read_csv(
     _resolve_experiments_path(config["experiments"]),
+    sep=None,
+    engine="python",
     dtype={"experiment_id": str, "sample_id": str, "run_dir": str},
 )
 
@@ -164,6 +167,94 @@ def readqc_targets():
     return t
 
 
+_PHOTOLITHO_ALIASES = {"photolithography", "photolitography", "photolitho", "maskless", "dmd"}
+
+
+def synthesis_mode():
+    """Top-level `synthesis` switch: 'standard' (default) or 'photolithography'.
+
+    Not to be confused with `cycle.synthesis` (direction of the per-position
+    cycle profile)."""
+    mode = str(config.get("synthesis", "standard") or "standard").strip().lower()
+    if mode in _PHOTOLITHO_ALIASES:
+        return "photolithography"
+    if mode in {"standard", "phosphoramidite", "column", "none", ""}:
+        return "standard"
+    raise ValueError(
+        f"Unknown synthesis {mode!r}; expected 'standard' or 'photolithography'."
+    )
+
+
+def _first_glob(directory, pattern):
+    hits = sorted(glob.glob(os.path.join(directory, pattern)))
+    return hits[0] if hits else ""
+
+
+def photolitho_config():
+    """Resolved settings and design files of the photolithography module.
+
+    Files that are optional and absent are returned as empty lists, so they
+    can be used directly as (optional) rule inputs."""
+    pl = config.get("photolithography", {}) or {}
+    raw = str(pl.get("design_dir") or "").strip()
+    ddir = _resolve_path(raw) if raw else ""
+    if not raw or not os.path.isdir(ddir):
+        raise ValueError(
+            "synthesis: photolithography needs `photolithography.design_dir` "
+            f"(a directory with masks/ and *positions_long.csv); got {ddir!r}"
+        )
+
+    def pick(key, pattern, required=False):
+        path = _resolve_path(pl[key]) if pl.get(key) else _first_glob(ddir, pattern)
+        if required and not path:
+            raise FileNotFoundError(f"photolithography: no {pattern} in {ddir}")
+        return path if path else []
+
+    masks = pl.get("masks_dir", "masks")
+    masks = masks if os.path.isabs(masks) else os.path.join(ddir, masks)
+    if not os.path.isdir(masks):
+        raise FileNotFoundError(f"photolithography: mask directory {masks} not found")
+    manifest = _resolve_path(pl["qc_manifest"]) if pl.get("qc_manifest") else []
+    return {
+        "opts": pl,
+        "positions": pick("positions", "*positions_long.csv", required=True),
+        "settings": pick("settings", "*settings*.json"),
+        "display": pick("display_script", "*Display_Script*.txt"),
+        "layout": pick("layout", "layout.bmp"),
+        "masks": masks,
+        "manifest": manifest,
+    }
+
+
+def photolitho_targets():
+    """Spatial / cycle analyses for photolithographic arrays (synthesis switch)."""
+    if synthesis_mode() != "photolithography":
+        return []
+    t = []
+    for name in (
+        "summary.csv",
+        "zones.csv",
+        "edge_profile.csv",
+        "cycle_rates.csv",
+        "cycle_quadrant.csv",
+        "cycle_zone.csv",
+        "cycle_dispersion.csv",
+        "hotspots.csv",
+        "light.csv",
+        "light_curve.csv",
+        "base_bias.csv",
+        "neighbour_matrix.csv",
+        "purine_context.csv",
+        "synth_index.csv",
+        "qc_panel.csv",
+        "spatial_mqc.png",
+        "cycles_mqc.png",
+        "light_mqc.png",
+    ):
+        t += _ez(os.path.join(OUT, f"photolitho/{{experiment_id}}_{{sample_id}}_pl_{name}"))
+    return t
+
+
 def decoding_samples_df():
     """Subset of the sample sheet that the optional decoding module runs on."""
     sel = config.get("decoding", {}).get("samples", []) or []
@@ -209,7 +300,12 @@ def decoding_targets():
 
 def multiqc_extra_inputs():
     """Extra CSVs (beyond the original qualigo set) fed into MultiQC."""
-    t = uniformity_targets() + cycle_profile_targets() + readqc_targets()
+    t = (
+        uniformity_targets()
+        + cycle_profile_targets()
+        + readqc_targets()
+        + photolitho_targets()
+    )
     if config.get("decoding", {}).get("enabled", False):
         if _decoding_needs_trim():
             t += _ezd(

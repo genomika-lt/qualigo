@@ -13,8 +13,6 @@ def truncation_stats(
     bam, ref, samples, lfrac_threshold, hist_bins, out_metrics, out_hist, threads,
 ):
 
-    pysam.index(bam)
-
     fa = pysam.FastaFile(ref)
     ref_len = {r: fa.get_reference_length(r) for r in fa.references}
     fa.close()

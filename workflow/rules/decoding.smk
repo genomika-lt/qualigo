@@ -308,7 +308,9 @@ if config.get("decoding", {}).get("enabled", False):
                     ),
                 params:
                     image=_rrs.get("image", "rrs-codec"),
-                    design=_rrs.get("design", "resources/oligos.design.json"),
+                    design=_resolve_path(
+                        _rrs.get("design", "resources/oligos.design.json")
+                    ),
                     vote=_rrs.get("vote", 1),
                     beam=_rrs.get("beam", 64),
                 log:

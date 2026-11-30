@@ -16,6 +16,7 @@ data produced by ONT nanopore sequencers.
 - [Outputs](#outputs)
 - [Metric definitions](#metric-definitions)
 - [Optional decoding module](#optional-decoding-module)
+- [Photolithography module](#photolithography-module)
 
 ## Overview
 
@@ -34,7 +35,10 @@ Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
    sample;
 6. optionally **decodes** Twist-encoded pools (primer trimming + the proprietary
    `twist_decoder`);
-7. aggregates everything into a single **MultiQC** report.
+7. for maskless **photolithographic** arrays (`synthesis: photolithography`),
+   attributes every read error to the physical feature and synthesis cycle that
+   produced it and analyses spatial, cycle and cycle × space error patterns;
+8. aggregates everything into a single **MultiQC** report.
 
 ## Workflow
 
@@ -42,7 +46,7 @@ Given one or more ONT runs of a synthetic oligonucleotide pool, the workflow:
 
 Rule modules live in `workflow/rules/`: `common.smk`, `minknown.smk`,
 `fastqs.smk`, `readqc.smk`, `align.smk`, `uniformity.smk`, `decoding.smk`,
-`qc.smk`.
+`photolithography.smk`, `qc.smk`.
 
 ## Requirements
 
@@ -62,7 +66,8 @@ are provisioned by the wrapper environments.
 
 ### Sample sheet — `config/experiments.tsv`
 
-A tab-separated sheet with one row per sample (validated against
+A comma- or tab-separated sheet (the delimiter is auto-detected) with a header
+row and one row per sample (validated against
 `workflow/schemas/experiments.schema.yaml`):
 
 | column          | description                                              |
@@ -87,6 +92,7 @@ Key options (see the file for the full annotated list):
 | `uniformity.min_width_frac`  | `null` (off)     | optional: exclude alignments narrower than this fraction of the ref |
 | `uniformity.max_nm`          | `4`              | optional: max NM (edit distance) to count a read (`null` disables)  |
 | `truncation.lfrac_threshold` | `0.95`           | reads below this length fraction are "truncated"                   |
+| `synthesis`                  | `standard`       | `photolithography` turns on the [photolithography module](#photolithography-module) |
 | `decoding.enabled`           | `False`          | turn the optional codec module on                                  |
 | `decoding.decoder`           | `twist_decoder`  | selects decoder + trimming recipe: `twist_decoder`, `runcodec`, or `rrs_codec` |
 | `decoding.run_decode`        | `False`          | additionally run the selected decoder's Docker pipeline            |
@@ -194,6 +200,8 @@ results/
 │                 *_truncation.csv, *_lfrac.csv, *_ref_dist.csv
 ├── decoding/     *_oriented.fastq.gz, *_payload.txt, *_cutadapt_stats.csv,
 │                 *_decoded/                          # optional module
+├── photolitho/   design/{oligos.tsv.gz,cycles.npz,flow.csv,design_qc.csv},
+│                 *_pl_*.csv, *_pl_*_mqc.png         # synthesis: photolithography
 └── qc/           fastqc/, multiqc.html
 ```
 
@@ -236,3 +244,82 @@ trimming, then optionally runs the proprietary Twist decoder. It targets Twist
 pools sequenced on ONT (e.g. SQK-LSK114 ligation), where the Illumina Rd1 read
 primer is trimmed, reads are oriented to forward, and the fixed-length payload is
 extracted before decoding.
+
+## Photolithography module
+
+For oligo pools synthesised on a maskless (DMD) photolithographic array, set
+`synthesis: photolithography` (or `--config synthesis=photolithography`) and
+point `photolithography.design_dir` at the array design exported by the mask
+generator:
+
+```
+<design_dir>/
+├── *-designFile-positions_long.csv   SEQ_ID, PROBE_CLASS, PROBE_SEQUENCE, ROW_NUM, COL_NUM (one row per pixel)
+├── *-settings-*.json                 chip size, 5'/3' extensions (dnaFivePrimeExt / dnaThreePrimeExt)
+├── *-Display_Script.txt              exposure time per mask (optional)
+├── layout.bmp                        feature pixels (optional; local density)
+└── masks/<name>-<cycle>-<base>[-<exposure>].bmp   one DMD mask per synthesis cycle
+```
+
+The `reference` must contain the designed oligos (for example the design's
+`f29_original.txt`, one sequence per line); reference and design are joined by
+sequence (full oligo, probe only, or probe flanked by the extensions). None of
+these rules load in the default `synthesis: standard` mode.
+
+```bash
+snakemake --cores 8 --use-conda \
+  --snakefile qualigo/workflow/Snakefile --directory qualigo \
+  --config synthesis=photolithography reference=resources/design/f29_original.txt
+```
+
+### How errors are placed in space and time
+
+Synthesis runs 3'→5', one flowed base per cycle. For each feature the masks
+give the cycles in which it was exposed; the flow bases of those cycles, read in
+reverse, spell the synthesised product (5' extension + probe + 3' extension +
+prefix/linker). Locating the reference inside that product yields the exact
+cycle in which every reference base was coupled (`photolitho/design/cycles.npz`,
+validated per oligo as `mask_consistent`). Then, from one pass over the BAM:
+
+- a **deletion / substitution** of reference base *p* is attributed to the cycle
+  that coupled *p*;
+- an **insertion** of base *b* between two consecutive couplings is attributed
+  to the non-exposed cycles in that window whose flow base is *b* — the
+  signature of stray light. Insertions of a base that was never flowed in the
+  window cannot come from a single mis-exposure; the share that *can*
+  (`stray_ins_explained_frac`) is compared with the share expected for random
+  bases (`stray_ins_expected_frac`).
+
+Within a homopolymer the aligner places an indel arbitrarily, although each
+base of the run was coupled in its own cycle: deletions are shared equally
+across the run, and insertions of base *b* are pooled over the gaps flanking a
+run of *b* before attribution.
+
+Rates are pooled (events / covered bases), so uniform sequencing noise is a
+constant background and contrasts between zones, cycles and light conditions
+reflect synthesis.
+
+### Analyses
+
+| question | output (`photolitho/{exp}_{sample}_pl_*`) |
+| --- | --- |
+| **Spatial errors** — do corners / edges / inner quadrant borders couple worse than the middle? | `zones.csv` (rates, ratio and two-proportion p vs. middle, per zone and quadrant), `edge_profile.csv` (error vs. distance from the array edge), `tiles.csv.gz` + `spatial_mqc.png` (maps), Moran's I in `summary.csv` |
+| **Cycle-specific errors** — error spikes at particular cycles? | `cycles.csv`, `cycle_rates.csv` (deletion / substitution / stray-light insertion per cycle, robust-z spikes) |
+| **Cycles × space** — is a cycle's error confined to part of the array (illumination, mirror, flow-cell bubble)? | `cycle_quadrant.csv`, `cycle_zone.csv`; additive interaction model `E = n·(rate_region + rate_cycle − rate_all)` → per-cycle residual dispersion (`cycle_dispersion.csv`, ≈1 without spatial structure), (cycle, region) `hotspots.csv`, full matrix `cycle_region.npz`, residual maps in `cycles_mqc.png` |
+| **Stray light / mask bleed** — extra bases when neighbouring mirrors are ON? | `light.csv`, `light_curve.csv`: insertions (feature OFF) vs. fraction of neighbouring feature pixels ON in that cycle, as observed / expected adjusted for cycle and tile |
+| **Local depletion / crowding** — fewer couplings when many neighbours couple at once? | deletions (feature ON) vs. neighbour exposure, observed / expected (`light.csv`); purine crowding `purine_context.csv` |
+| **Nucleotide / 3'-neighbour bias** | `base_bias.csv`, `neighbour_matrix.csv` (previous synthesised base × coupled base) |
+| **Distance from the array** | `synth_index.csv` (error vs. synthesis index, 1 = first coupled base) |
+| **QC panel** (qc-oligos) | `qc_panel.csv` by category / subcategory / spatial rule / zone, when `photolithography.qc_manifest` points to the panel manifest (e.g. `thousand_oligo_qc.tsv` or `qc_spatial_manifest.tsv`) |
+
+Zones follow the qc-oligos layout logic: `corner` / `edge` are within
+`edge_margin` px of the outer array border, `inner_border` within `edge_margin`
+of a quadrant border (fiducial crosshair), the rest is `middle`. The per-oligo
+table `oligos.csv.gz` keeps every feature's coordinates, zone, layout density
+and error counts for custom downstream analyses, and `counts.npz` keeps the
+per-position count matrices, so analyses can be re-run without the BAM.
+
+A read simulator with planted spatial, cycle, cycle × space, stray-light and
+coupling-bias effects (`.test/scripts/simulate_photolitho_reads.py`) can be used
+to check that the analyses recover known effects.
+

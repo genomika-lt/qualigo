@@ -9,6 +9,12 @@ out_dir: results # default value
 # define parameters for a specific rule
 basecalling: False
 
+# synthesis platform: standard | photolithography
+# photolithography enables the spatial / synthesis-cycle analyses below
+# (maskless DMD arrays; needs photolithography.design_dir). Can also be set on
+# the command line: --config synthesis=photolithography
+synthesis: standard
+
 # dorado options used when basecalling=True.
 dorado:
   model: sup@v5
@@ -46,12 +52,37 @@ cycle:
   include_secondary: False     # off to avoid double-counting
   exclude_supplementary: False # supplementary alignments carry real oligo copies
 
+# ----- photolithography module (used only when synthesis == photolithography) -----
+# The reference must contain the designed oligos (e.g. the design's
+# f29_original.txt, one sequence per line); they are joined to the design by
+# sequence. Every read error is attributed to the feature (x, y) and to the
+# synthesis cycle (mask) in which the affected base was coupled.
+photolithography:
+  design_dir: resources/design                 # dir with masks/, *positions_long.csv, *settings*.json, layout.bmp
+  positions: ""                               # override *positions_long.csv (empty = auto)
+  settings: ""                                # override *settings*.json (empty = auto; 5'/3' extensions)
+  masks_dir: masks                             # mask sub-directory: <name>-<cycle>-<base>[-<exposure>].bmp
+  display_script: ""                          # override *Display_Script*.txt (exposure times; optional)
+  layout: ""                                  # override layout.bmp (feature pixels; optional)
+  qc_manifest: ""                             # optional qc-oligos manifest (sequence + category[, subcategory, spatial_rule])
+  tile_px: 30                                  # tile size (px) for spatial maps / Moran's I (30 px = 10 features at pitch 3)
+  region_px: 120                               # region size (px) for the cycle x space interaction model
+  edge_margin: 30                              # px from the array / quadrant border counted as edge / inner border
+  neighbour_radius: 2                          # px ring around a feature used for stray-light / depletion exposure
+  min_mapq: 1                                  # primary alignments below this MAPQ are ignored
+  full_frac: 0.95                              # read spans >= this fraction of the oligo to count as full length
+  min_reads: 3                                 # min reads for per-oligo rates (pooled rates use all reads)
+  spike_z: 5                                   # robust z for cycle spikes / spatially localised cycles
+  hotspot_z: 5                                 # Pearson residual for (cycle, region) hotspots
+  max_hotspots: 100
+  permutations: 199                            # Moran's I permutation test
+
 # optional codec / decoding module  
 decoding:
-  enabled: True
+  enabled: False
   samples: []                                  # list of sample_id to decode; empty = all samples
-  decoder: runcodec                            # selects decoder AND trimming recipe: twist_decoder | runcodec | rrs_codec
-  run_decode: True                             # run the selected decoder's Docker pipeline
+  decoder: twist_decoder                       # selects decoder AND trimming recipe: twist_decoder | runcodec | rrs_codec
+  run_decode: False                            # run the selected decoder's Docker pipeline
 
   # ----- shared cutadapt / seqkit options (both decoders) -----
   quality_cutoff: "8,8"                        # cutadapt --quality-cutoff

@@ -44,8 +44,6 @@ def uniformity_stats(
     out_representation, out_metrics, out_lorenz, threads,
 ):
 
-    pysam.index(bam)
-
     fa = pysam.FastaFile(ref)
     ref_len = {r: fa.get_reference_length(r) for r in fa.references}
     fa.close()

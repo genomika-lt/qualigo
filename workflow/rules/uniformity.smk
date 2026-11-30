@@ -1,6 +1,7 @@
 rule uniformity_stats:
     input:
         bam=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
+        bai=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai"),
         ref=reference,
     output:
         representation=os.path.join(
@@ -46,6 +47,7 @@ rule count_seqs_bam:
 rule truncation_stats:
     input:
         bam=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
+        bai=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai"),
         ref=reference,
     output:
         metrics=os.path.join(
@@ -68,6 +70,7 @@ rule truncation_stats:
 rule oligo_cycle_profile:
     input:
         bam=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam"),
+        bai=os.path.join(OUT, "aligned/{experiment_id}_{sample_id}_aln.sorted.bam.bai"),
         ref=reference,
     output:
         metrics=os.path.join(

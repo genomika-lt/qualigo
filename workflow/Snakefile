@@ -17,6 +17,11 @@ if config.get("decoding", {}).get("enabled", False):
     include: "rules/decoding.smk"
 
 
+if synthesis_mode() == "photolithography":
+
+    include: "rules/photolithography.smk"
+
+
 include: "rules/qc.smk"
 
 
@@ -118,6 +123,8 @@ rule all:
         *cycle_profile_targets(),
         # ----- per-read qs/st QC (only when basecalling) -----
         *readqc_targets(),
+        # ----- photolithography spatial / cycle analyses (synthesis switch) -----
+        *photolitho_targets(),
         # ----- optional codec / decoding module -----
         *decoding_targets(),
         # ----- aggregated report -----

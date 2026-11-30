@@ -19,21 +19,14 @@ def count_mism_bam(bam, out, threads):
     
     # parse the BAM file
     for read in inp.fetch():
-        # use primary reads
-        if not read.is_supplementary and not read.is_secondary:
-            nm = read.get_tag("NM")
-            if nm == 0:
-                mism_counts['NM0'] += 1
-            elif nm == 1:
-                mism_counts['NM1'] += 1
-            elif nm == 2:
-                mism_counts['NM2'] += 1
-            elif nm == 3:
-                mism_counts['NM3'] += 1
-            elif nm == 4:
-                mism_counts['NM4'] += 1
-            else:
-                mism_counts['NM>=5'] += 1
+        # use primary, mapped reads that carry an NM tag
+        if read.is_unmapped or read.is_supplementary or read.is_secondary:
+            continue
+        if not read.has_tag("NM"):
+            continue
+        nm = read.get_tag("NM")
+        key = f"NM{nm}" if nm <= 4 else "NM>=5"
+        mism_counts[key] += 1
     
     inp.close()
     
