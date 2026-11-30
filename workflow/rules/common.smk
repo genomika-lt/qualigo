@@ -167,7 +167,13 @@ def readqc_targets():
     return t
 
 
-_PHOTOLITHO_ALIASES = {"photolithography", "photolitography", "photolitho", "maskless", "dmd"}
+_PHOTOLITHO_ALIASES = {
+    "photolithography",
+    "photolitography",
+    "photolitho",
+    "maskless",
+    "dmd",
+}
 
 
 def synthesis_mode():
@@ -251,7 +257,9 @@ def photolitho_targets():
         "cycles_mqc.png",
         "light_mqc.png",
     ):
-        t += _ez(os.path.join(OUT, f"photolitho/{{experiment_id}}_{{sample_id}}_pl_{name}"))
+        t += _ez(
+            os.path.join(OUT, f"photolitho/{{experiment_id}}_{{sample_id}}_pl_{name}")
+        )
     return t
 
 
