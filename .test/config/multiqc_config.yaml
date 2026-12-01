@@ -366,9 +366,10 @@ custom_data:
             <li><b>Zones</b>: corner / outer edge / inner quadrant border / middle and the four
             quadrants, with ratios and two-proportion p-values vs. the middle.</li>
             <li><b>Moran's I</b>: spatial autocorrelation of tile error rates (permutation p).</li>
-            <li><b>Cycle x space</b>: additive model
-            <code>E = n * (rate_region + rate_cycle - rate_all)</code>;
-            the per-cycle dispersion of Pearson residuals is ~1 without spatial structure and
+            <li><b>Cycle x space</b>: additive
+            <code>E = n * (rate_region + rate_cycle - rate_all)</code> and multiplicative
+            <code>E = n * rate_region * rate_cycle / rate_all</code> no-interaction models;
+            the per-cycle dispersion of Pearson residuals (better-fitting model) is ~1 without spatial structure and
             flags cycles whose errors are spatially localised; hotspots list the
             (cycle, region) cells driving them.</li>
             <li><b>Stray light / depletion</b>: insertions while the feature is OFF and
